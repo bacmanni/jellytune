@@ -15,5 +15,7 @@ public interface IDownloadService
     public bool HasTrackFile(Guid parent, Track track);
     public Stream GetAudioStream(Guid parent, Track track);
     public void CancelDownload();
+    public string? GetHumanReadableSize(long? size);
     public void DeleteAll();
+    public List<Parent> GetDownloadedParents();
 }

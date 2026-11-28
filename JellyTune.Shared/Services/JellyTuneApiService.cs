@@ -460,6 +460,59 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     }
 
     /// <summary>
+    /// Get specific tracks with ids
+    /// </summary>
+    /// <param name="albumIds"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    /// <exception cref="NotImplementedException"></exception>
+    public async Task<List<Download>> GetDownloadsAsync(IEnumerable<Guid> albumIds,
+        CancellationToken cancellationToken = default)
+    {
+        var queryResult = await _jellyfinApiClient.Items.GetAsync(configuration =>
+        {
+            configuration.QueryParameters.Fields = [ItemFields.SortName];
+            configuration.QueryParameters.Ids = [.. albumIds];
+        }, cancellationToken).ConfigureAwait(false);
+
+        if (queryResult?.Items == null)
+            return [];
+        
+        var downloads = new List<Download>();
+        foreach (var baseItem in queryResult.Items)
+        {
+            if (baseItem.Id == null || baseItem.Name == null)
+                continue;
+
+            // Item is album type
+            if (baseItem.Type == BaseItemDto_Type.MusicAlbum)
+            {
+                var download = new Download()
+                {
+                    Id = baseItem.Id.GetValueOrDefault(),
+                    Name = baseItem.Name ?? string.Empty,
+                    Type = DownloadType.Album,
+                };
+                
+                downloads.Add(download);
+            }
+            else
+            {
+                var download = new Download()
+                {
+                    Id = baseItem.Id ?? throw new Exception("No playlist id found"),
+                    Name = baseItem.Name ?? string.Empty,
+                    Type = DownloadType.Playlist,
+                };
+                
+                downloads.Add(download);
+            }
+        }
+        
+        return downloads;
+    }
+
+    /// <summary>
     /// Get single track
     /// </summary>
     /// <param name="trackId"></param>

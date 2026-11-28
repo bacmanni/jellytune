@@ -15,9 +15,10 @@ namespace JellyTune.Gnome.Views;
 [Template<AssemblyResource>("JellyTune.Gnome.Blueprints.preferences.ui")]
 public partial class PreferencesView
 {
-    private IConfigurationService _configurationService;
-    private IJellyTuneApiService _jellyTuneApiService;
-    private IDownloadService _downloadService;
+    private PreferencesController _controller;
+    
+    private DownloadsController _downloadsController;
+    private DownloadsView _downloadsView;
     
     private AccountController  _accountController;
     private AccountView _accountView;
@@ -35,14 +36,15 @@ public partial class PreferencesView
     [Connect] private SwitchRow _showLyricPosition;
 
     [Connect] private ActionRow _downloadedTracks;
-    [Connect] private Button _downloadedTracksClear;
+    [Connect] private Button _downloadedTracksView;
+    [Connect] private Button _downloadedTracksDelete;
     
     private void CloseAttempt(Dialog sender, EventArgs args)
     {
         // We need to validate account so application won't break
         if (_accountController.IsValid)
         {
-            var configuration = _configurationService.Get();
+            var configuration = _controller.ConfigurationService.Get();
             configuration.ShowAlbumAsBackground = _showPlayingAlbumBackground.GetActive();
             configuration.CacheListData = _cacheList.GetActive();
             configuration.CacheAlbumArt = _cacheArtwork.GetActive();
@@ -59,8 +61,8 @@ public partial class PreferencesView
             configuration.CollectionId = _accountController.CollectionId != null ? _accountController.CollectionId.Value.ToString() : throw new NullReferenceException("This should never happen!");
             configuration.PlaylistCollectionId = _accountController.PlaylistCollectionId?.ToString();
             
-            _configurationService.Set(configuration);
-            _configurationService.Save();
+            _controller.ConfigurationService.Set(configuration);
+            _controller.ConfigurationService.Save();
             ForceClose();
         }
         else
@@ -75,7 +77,7 @@ public partial class PreferencesView
     {
         if (args.Response == "close")
         {
-            _jellyTuneApiService.SetServer(_configurationService.Get().ServerUrl);
+            _controller.JellyTuneApiService.SetServer(_controller.ConfigurationService.Get().ServerUrl);
             ForceClose();
         }
     }
@@ -83,22 +85,23 @@ public partial class PreferencesView
     public static PreferencesView NewWithValues(IConfigurationService configurationService, IJellyTuneApiService jellyTuneApiService, IDownloadService downloadService)
     {
         var obj = NewWithProperties([]);
-        obj._configurationService = configurationService;
-        obj._jellyTuneApiService = jellyTuneApiService;
-        obj._downloadService = downloadService;
+        obj._controller = new PreferencesController(configurationService, jellyTuneApiService, downloadService);
         obj.InitializeController();
         return obj;
     }
     
     private void InitializeController()
     {
-        _accountController = new AccountController(_configurationService, _jellyTuneApiService);
+        _accountController = new AccountController(_controller.ConfigurationService, _controller.JellyTuneApiService);
         _accountView =  AccountView.NewWithValues(_accountController, true);
         _preferencesPage1.Insert(_accountView, 0);
-        
         _accountController.OnConfigurationLoaded += AccountControllerOnConfigurationLoaded;
         
-        var configuration =  _configurationService.Get();
+        _downloadsController = new DownloadsController(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
+        _downloadsView = DownloadsView.NewWithValues(_downloadsController);
+        _downloadsView.OnClosed += DownloadsViewOnClosed;
+        
+        var configuration =  _controller.ConfigurationService.Get();
         _accountController.OpenConfiguration(configuration, StartupState.Finished);
         _showPlayingAlbumBackground.SetActive(configuration.ShowAlbumAsBackground);
         _cacheList.SetActive(configuration.CacheListData);
@@ -112,39 +115,53 @@ public partial class PreferencesView
         _showPlayingAlbum.SetActive(configuration.ShowCurrentAlbum);
         
         CalculateDownloadedTracks();
-        _downloadedTracksClear.OnClicked += DownloadedTracksClearOnClicked;
+        _downloadedTracksView.OnClicked += DownloadedTracksViewOnClicked;
+        _downloadedTracksDelete.OnClicked += DownloadedTracksDeleteOnClicked;
         
         // Download in progress, disable account changes
-        if (_downloadService.IsDownloading())
+        if (_controller.DownloadService.IsDownloading())
         {
             _accountView.SetSensitive(false);
-            _downloadedTracksClear.SetSensitive(false);
+            _downloadedTracksView.SetSensitive(false);
+            _downloadedTracksDelete.SetSensitive(false);
         }
             
-        _downloadService.OnDownloadProgressChanged += DownloadServiceOnDownloadProgressChanged;
+        _controller.DownloadService.OnDownloadProgressChanged += DownloadServiceOnDownloadProgressChanged;
         OnCloseAttempt += CloseAttempt;
     }
 
-    private void DownloadedTracksClearOnClicked(Button sender, EventArgs args)
+    private void DownloadsViewOnClosed(Dialog sender, EventArgs args)
+    {
+        CalculateDownloadedTracks();
+    }
+
+    private void DownloadedTracksDeleteOnClicked(Button sender, EventArgs args)
     {
         var alert = DownloadDeleteAlert.NewWithValues();
         alert.OnResponse += (dialog, signalArgs) =>
         {
             if (signalArgs.Response == "delete")
             {
-                _downloadService.DeleteAll();
+                _controller.DownloadService.DeleteAll();
                 CalculateDownloadedTracks();
-                dialog.Close();
             }
         };
+        
         alert.Present(this);
+    }
+
+    private void DownloadedTracksViewOnClicked(Button sender, EventArgs args)
+    {
+        _ = _downloadsController.UpdateDownloadsAsync();
+        _downloadsView.OpenView(this);
     }
 
     private void CalculateDownloadedTracks()
     {
-        var downloadedTrackSize = _downloadService.GetDownloadedTrackSize();
-        _downloadedTracks.SetSubtitle($"{downloadedTrackSize / (1024.0 * 1024.0):F1}MB on the device");
-        _downloadedTracksClear.SetSensitive(downloadedTrackSize > 0);
+        var downloadedTrackSize = _controller.DownloadService.GetDownloadedTrackSize();
+        _downloadedTracks.SetSubtitle($"{_controller.DownloadService.GetHumanReadableSize(downloadedTrackSize)} on the device");
+        _downloadedTracksView.SetSensitive(downloadedTrackSize > 0);
+        _downloadedTracksDelete.SetSensitive(downloadedTrackSize > 0);
     }
 
     private void DownloadServiceOnDownloadProgressChanged(object? sender, DownloadArgs e)
@@ -153,7 +170,8 @@ public partial class PreferencesView
         if (!e.ParentId.HasValue)
         {
             _accountView.SetSensitive(true);
-            _downloadedTracksClear.SetSensitive(true);
+            _downloadedTracksView.SetSensitive(true);
+            _downloadedTracksDelete.SetSensitive(true);
         }
     }
 
@@ -165,7 +183,7 @@ public partial class PreferencesView
     public override void Dispose()
     {
         OnCloseAttempt -= CloseAttempt;
-        _downloadService.OnDownloadProgressChanged -= DownloadServiceOnDownloadProgressChanged;
+        _controller.DownloadService.OnDownloadProgressChanged -= DownloadServiceOnDownloadProgressChanged;
         base.Dispose();
     }
 }

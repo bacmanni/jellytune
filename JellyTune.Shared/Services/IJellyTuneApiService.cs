@@ -22,6 +22,8 @@ public interface IJellyTuneApiService
     public Task<List<Search>> SearchArtistAlbumsAsync(string value, CancellationToken cancellationToken = default);
     public Task<List<Search>> SearchTrackAsync(string value, CancellationToken cancellationToken = default);
     public Task<List<Track>> GetTracksAsync(Guid albumId, CancellationToken cancellationToken = default);
+    public Task<List<Download>> GetDownloadsAsync(IEnumerable<Guid> albumIds,
+        CancellationToken cancellationToken = default);
     public Task<Track> GetTrackAsync(Guid trackId);
     public Task<byte[]?> GetPrimaryArtAsync(Guid albumId, int? size = 200, bool blur = false);
     public Task<Stream?> GetAudioStreamAsync(Guid trackId);

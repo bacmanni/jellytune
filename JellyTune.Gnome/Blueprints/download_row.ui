@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<interface>
+    <template class="JellyTuneDownloadRow">
+        <property name="title-lines">1</property>
+        <child type="suffix">
+            <object class="GtkButton" id="_deleteRow">
+                <style>
+                    <class name="destructive-action"/>
+                </style>
+                <property name="label">Delete</property>
+                <property name="valign">center</property>
+            </object>
+        </child>
+    </template>
+</interface>

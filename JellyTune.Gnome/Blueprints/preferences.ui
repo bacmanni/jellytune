@@ -69,7 +69,13 @@
                             <object class="AdwActionRow" id="_downloadedTracks">
                                 <property name="title">Downloaded tracks</property>
                                 <child type="suffix">
-                                    <object class="GtkButton" id="_downloadedTracksClear">
+                                    <object class="GtkButton" id="_downloadedTracksView">
+                                        <property name="label">View</property>
+                                        <property name="valign">center</property>
+                                    </object>
+                                </child>
+                                <child type="suffix">
+                                    <object class="GtkButton" id="_downloadedTracksDelete">
                                         <style>
                                             <class name="destructive-action"/>
                                         </style>

@@ -61,6 +61,11 @@ public class Configuration
     public bool ShowLyricHighlight {  get; set; } = false;
     
     /// <summary>
+    /// Should quit only close application to the background
+    /// </summary>
+    public bool CloseWindowToBackground { get; set; }
+    
+    /// <summary>
     /// How many retries request tries if failed
     /// </summary>
     public int RetryCount {  get; set; } = 3;
@@ -101,6 +106,6 @@ public class Configuration
     /// Show button currently playing album
     /// </summary>
     public bool ShowCurrentAlbum {  get; set; } = false;
-    
+
     #endregion
 }

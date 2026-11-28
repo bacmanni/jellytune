@@ -4,6 +4,7 @@ using Gio;
 using GLib;
 using GObject;
 using Gtk;
+using JellyTune.Gnome.DBus;
 using JellyTune.Gnome.DBus.MediaPlayer;
 using JellyTune.Gnome.Helpers;
 using JellyTune.Shared.Controls;
@@ -34,7 +35,7 @@ public partial class MainWindow
     
     private StartupController _startupController;
 
-    private MediaPlayerService _mediaPlayerService;
+    private DBusService _dBusService;
 
     private PlayerController _playerController;
     private PlayerView  _playerView;
@@ -125,6 +126,7 @@ public partial class MainWindow
     [Connect] private Button _queueListArtistAlbumsButton;
     
     private bool _initialized;
+    private bool _backgroundHold;
     
     public static MainWindow NewWithValues(MainWindowController controller, Application application)
     {
@@ -157,8 +159,8 @@ public partial class MainWindow
         _startupController = new StartupController(_controller.JellyTuneApiService, _controller.ConfigurationService);
 
         // Media controls
-        _mediaPlayerService = new MediaPlayerService(this, _controller.FileService, _controller.PlayerService, _controller.ApplicationInfo);
-
+        _dBusService = new DBusService(this, _controller.FileService, _controller.PlayerService, _controller.ApplicationInfo);
+        
         //Audio player
         _playerExtendedController = new PlayerExtendedController(_controller.PlayerService, _controller.ConfigurationService);
         
@@ -360,8 +362,44 @@ public partial class MainWindow
         }
     }
 
+    private void HideToBackground()
+    {
+        if (!_backgroundHold)
+        {
+            _application.Hold();
+            _backgroundHold = true;
+        }
+
+        Hide();
+    }
+
+    private void QuitApplication()
+    {
+        if (_backgroundHold)
+        {
+            _application.Release();
+            _backgroundHold = false;
+        }
+
+        _application.Quit();
+    }
+    
     private bool OnWindowCloseRequest(Window sender, EventArgs args)
     {
+        if (!_controller.ConfigurationService.Get().CloseWindowToBackground)
+        {
+            if (_dBusService.BackgroundService?.IsBackgroundAllowed == true)
+            {
+                
+            }
+
+            _ = _dBusService.BackgroundService?.RequestBackgroundAsync("No reason");
+            
+            HideToBackground();
+            
+            return true;
+        }
+        
         // Show alert if there are file downloads in progress
         if (_controller.DownloadService.IsDownloading())
         {
@@ -937,7 +975,7 @@ public partial class MainWindow
         Present();
 
         // Open dbus session
-        await _mediaPlayerService.ConnectAsync();
+        await _dBusService.ConnectAsync();
        
         var startupState = await _startupController.StartAsync();
         if (startupState != StartupState.Finished)
@@ -965,7 +1003,7 @@ public partial class MainWindow
         _searchController.Dispose();
         _playlistController.Dispose();
         _startupController.Dispose();
-        _mediaPlayerService.Dispose();
+        _dBusService.Dispose();
         _queueListController.Dispose();
         base.Dispose();
     }
@@ -975,5 +1013,5 @@ public partial class MainWindow
     /// </summary>
     /// <param name="sender">Gio.SimpleAction</param>
     /// <param name="e">EventArgs</param>
-    private void Quit(SimpleAction sender, EventArgs e) => _application.Quit();
+    private void Quit(SimpleAction sender, EventArgs e) => QuitApplication();
 }

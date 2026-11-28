@@ -103,6 +103,10 @@
       <EmbeddedResource Include="Blueprints\download_progress_alert.ui" />
       <None Remove="Blueprints\download_delete_alert.ui" />
       <EmbeddedResource Include="Blueprints\download_delete_alert.ui" />
+      <None Remove="Blueprints\downloads.ui" />
+      <EmbeddedResource Include="Blueprints\downloads.ui" />
+      <None Remove="Blueprints\download_row.ui" />
+      <EmbeddedResource Include="Blueprints\download_row.ui" />
     </ItemGroup>
 
     <ItemGroup>
