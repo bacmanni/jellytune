@@ -156,12 +156,16 @@ public partial class PreferencesView
         _downloadsView.OpenView(this);
     }
 
-    private void CalculateDownloadedTracks()
+    private void CalculateDownloadedTracks(bool sensitive = true)
     {
         var downloadedTrackSize = _controller.DownloadService.GetDownloadedTrackSize();
         _downloadedTracks.SetSubtitle($"{_controller.DownloadService.GetHumanReadableSize(downloadedTrackSize)} on the device");
-        _downloadedTracksView.SetSensitive(downloadedTrackSize > 0);
-        _downloadedTracksDelete.SetSensitive(downloadedTrackSize > 0);
+
+        if (sensitive)
+        {
+            _downloadedTracksView.SetSensitive(downloadedTrackSize > 0);
+            _downloadedTracksDelete.SetSensitive(downloadedTrackSize > 0);
+        }
     }
 
     private void DownloadServiceOnDownloadProgressChanged(object? sender, DownloadArgs e)
@@ -172,6 +176,10 @@ public partial class PreferencesView
             _accountView.SetSensitive(true);
             _downloadedTracksView.SetSensitive(true);
             _downloadedTracksDelete.SetSensitive(true);
+        }
+        else
+        {
+            CalculateDownloadedTracks(false);
         }
     }
 

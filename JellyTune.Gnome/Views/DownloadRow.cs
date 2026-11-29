@@ -62,6 +62,14 @@ public partial class DownloadRow
                 OnRowDeleted?.Invoke(this, new DeleteArgs() { Id = _download.Id });
         };
 
-        _revealer.SetRevealChild(false);
+        // If this is the last downloaded item, we skip animation
+        if (_downloadService.GetParentCount() <= 1)
+        {
+            OnRowDeleted?.Invoke(this, new DeleteArgs() { Id = _download.Id });
+        }
+        else
+        {
+            _revealer.SetRevealChild(false);
+        }
     }
 }

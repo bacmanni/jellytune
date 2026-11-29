@@ -65,6 +65,10 @@ public class DownloadService : IDownloadService
         return _fileSystem.Directory.EnumerateFiles(directory).Any();
     }
 
+    /// <summary>
+    /// Get all download media size
+    /// </summary>
+    /// <returns></returns>
     public long GetDownloadedTrackSize()
     {
         if (!_fileSystem.Directory.Exists(GetRootPath()))
@@ -74,6 +78,19 @@ public class DownloadService : IDownloadService
             .EnumerateFiles(GetRootPath(), "*", SearchOption.AllDirectories)
             .Sum(file => _fileSystem.FileInfo.New(file).Length);
         return size;
+    }
+
+    /// <summary>
+    /// Get count of downloaded media
+    /// </summary>
+    /// <returns></returns>
+    public int GetParentCount()
+    {
+        if (!_fileSystem.Directory.Exists(GetRootPath()))
+            return 0;
+        
+        var directories = _fileSystem.Directory.EnumerateDirectories(GetRootPath());
+        return directories.Count();
     }
 
     /// <summary>
