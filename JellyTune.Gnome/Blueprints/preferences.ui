@@ -25,6 +25,12 @@
                                 <property name="title" translatable="yes">Highlight current lyric position</property>
                             </object>
                         </child>
+                        <child>
+                            <object class="AdwSwitchRow" id="_closeWindowToBackground">
+                                <property name="title" translatable="yes">Hide application on quit</property>
+                                <property name="subtitle" translatable="yes">Quit sends application to background</property>
+                            </object>
+                        </child>
                     </object>
                 </child>
                 <child>

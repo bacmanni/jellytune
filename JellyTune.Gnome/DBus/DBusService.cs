@@ -41,7 +41,8 @@ public class DBusService : IDisposable
             _connectionInfo = await _connection.ConnectAsync();
 
             _mediaPlayerService = new MediaPlayerService(_connection, _mainWindow, _fileService, _playerService, _applicationInfo);
-            _backgroundService = new BackgroundService(_connection);
+            _backgroundService = new BackgroundService(_connection, _connectionInfo.LocalName);
+            //await _backgroundService.RegisterApplicationAsync();
             Console.WriteLine("DBus connected");
         }
         catch (Exception e)

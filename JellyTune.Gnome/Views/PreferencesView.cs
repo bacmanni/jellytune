@@ -34,7 +34,8 @@ public partial class PreferencesView
     [Connect] private SwitchRow _showPlayingAlbum;
     [Connect] private SwitchRow _showLyrics;
     [Connect] private SwitchRow _showLyricPosition;
-
+    [Connect] private SwitchRow _closeWindowToBackground;
+    
     [Connect] private ActionRow _downloadedTracks;
     [Connect] private Button _downloadedTracksView;
     [Connect] private Button _downloadedTracksDelete;
@@ -54,6 +55,7 @@ public partial class PreferencesView
             configuration.ShowVolume = _showVolume.GetActive();
             configuration.ShowCurrentAlbum = _showPlayingAlbum.GetActive();
             configuration.ShowLyricHighlight = _showLyricPosition.GetActive();
+            configuration.CloseWindowToBackground = _closeWindowToBackground.GetActive();
             
             configuration.ServerUrl = _accountController.ServerUrl ?? string.Empty;
             configuration.Username = _accountController.Username ?? string.Empty;
@@ -108,6 +110,7 @@ public partial class PreferencesView
         _cacheArtwork.SetActive(configuration.CacheAlbumArt);
         _showListSeparator.SetActive(configuration.ShowListSeparator);
         _showLyricPosition.SetActive(configuration.ShowLyricHighlight);
+        _closeWindowToBackground.SetActive(configuration.CloseWindowToBackground);
         
         _showLyrics.SetActive(configuration.ShowLyrics);
         _showSeek.SetActive(configuration.ShowSeek);

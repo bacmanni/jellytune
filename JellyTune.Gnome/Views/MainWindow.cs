@@ -126,7 +126,7 @@ public partial class MainWindow
     [Connect] private Button _queueListArtistAlbumsButton;
     
     private bool _initialized;
-    private bool _backgroundHold;
+    private bool _closeRequestInProgress;
     
     public static MainWindow NewWithValues(MainWindowController controller, Application application)
     {
@@ -362,41 +362,15 @@ public partial class MainWindow
         }
     }
 
-    private void HideToBackground()
-    {
-        if (!_backgroundHold)
-        {
-            _application.Hold();
-            _backgroundHold = true;
-        }
-
-        Hide();
-    }
-
-    private void QuitApplication()
-    {
-        if (_backgroundHold)
-        {
-            _application.Release();
-            _backgroundHold = false;
-        }
-
-        _application.Quit();
-    }
-    
     private bool OnWindowCloseRequest(Window sender, EventArgs args)
     {
-        if (!_controller.ConfigurationService.Get().CloseWindowToBackground)
+        if (_closeRequestInProgress)
+            return true;
+        
+        if (_controller.ConfigurationService.Get().CloseWindowToBackground)
         {
-            if (_dBusService.BackgroundService?.IsBackgroundAllowed == true)
-            {
-                
-            }
-
-            _ = _dBusService.BackgroundService?.RequestBackgroundAsync("No reason");
-            
-            HideToBackground();
-            
+            _closeRequestInProgress = true;
+            _ = HandleBackgroundCloseAsync();
             return true;
         }
         
@@ -419,6 +393,27 @@ public partial class MainWindow
         return false;
     }
 
+    private async Task HandleBackgroundCloseAsync()
+    {
+        try
+        {
+            var allowed = await _dBusService.BackgroundService.RequestBackgroundAsync("Closing window");
+            if (allowed)
+            {
+                Hide();
+
+            }
+            else
+            {
+                Console.WriteLine("Background running is not allowed!");
+            }
+        }
+        finally
+        {
+            _closeRequestInProgress = false;
+        }
+    }
+    
     private void PlaylistTracksControllerOnPlaylistTracksStateChanged(object? sender, PlaylistTracksStateArgs e)
     {
         _downloadPlaylistButton.UpdateSensitivity(true);
@@ -1013,5 +1008,5 @@ public partial class MainWindow
     /// </summary>
     /// <param name="sender">Gio.SimpleAction</param>
     /// <param name="e">EventArgs</param>
-    private void Quit(SimpleAction sender, EventArgs e) => QuitApplication();
+    private void Quit(SimpleAction sender, EventArgs e) => OnWindowCloseRequest(this, EventArgs.Empty);
 }

@@ -11,4 +11,4 @@ Version update:
 [] Check that JellyTune.pupnet.conf and update AppVersionRelease to match release. Also check FlatpakPlatformVersion
 
 Flathub:
-[] Test package: 
+[] Test package: flatpak-builder --user --install --force-clean build-dir io.github.bacmanni.jellytune.yml

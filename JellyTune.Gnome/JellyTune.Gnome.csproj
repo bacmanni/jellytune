@@ -20,9 +20,9 @@
       <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
       <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
       <PackageReference Include="NetVips" Version="3.2.0" />
-      <PackageReference Include="NetVips.Native.linux-arm64" Version="8.18.7" />
-      <PackageReference Include="NetVips.Native.linux-x64" Version="8.18.7" />
-      <PackageReference Include="Tmds.DBus" Version="0.95.1" />
+      <PackageReference Include="NetVips.Native.linux-arm64" Version="8.18.8" />
+      <PackageReference Include="NetVips.Native.linux-x64" Version="8.18.8" />
+      <PackageReference Include="Tmds.DBus" Version="0.95.2" />
     </ItemGroup>
 
     <ItemGroup>
