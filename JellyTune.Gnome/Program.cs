@@ -123,20 +123,16 @@ class Program
         _mainWindowController = new MainWindowController(apiService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
         
         _application = Application.New(ApplicationInfo.Id, ApplicationFlags.NonUnique);
-        _application.OnActivate += ApplicationOnOnActivate;
+        _application.OnActivate += ApplicationOnActivate;
         _application.OnShutdown += ApplicationOnShutdown;
     }
 
-    private async void ApplicationOnOnActivate(Gio.Application sender, EventArgs args)
+    private void ApplicationOnActivate(Gio.Application sender, EventArgs args)
     {
-        if (_mainWindow != null)
-        {
-            _mainWindow.Present();
-            return;
-        }
-        
-        _mainWindow = MainWindow.NewWithValues(_mainWindowController, _application);
-        await _mainWindow.StartAsync();
+        if (_mainWindow == null)
+            _mainWindow = MainWindow.NewWithValues(_mainWindowController, _application);
+
+        _ = _mainWindow.StartAsync();
     }
 
     private void ApplicationOnShutdown(Gio.Application sender, EventArgs args)

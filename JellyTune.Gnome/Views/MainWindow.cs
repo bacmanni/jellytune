@@ -728,6 +728,7 @@ public partial class MainWindow
 
     private async Task RefreshLists(bool reload = false)
     {
+        Console.WriteLine("Refreshing lists");
         _refreshAction.SetEnabled(false);
         await Task.WhenAll(_albumlistController.RefreshAsync(reload), _playlistController.RefreshAsync(reload));
         _refreshAction.SetEnabled(true);
@@ -986,6 +987,7 @@ public partial class MainWindow
     /// </summary>
     public async Task StartAsync()
     {
+        Console.WriteLine($"Starting window");
         _application.AddWindow(this);
         Present();
 
