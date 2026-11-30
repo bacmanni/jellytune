@@ -2,7 +2,7 @@
 <interface>
     <template class="JellyTuneDownloadDeleteAlert">
         <property name="heading" translatable="yes">Delete tracks</property>
-        <property name="body" translatable="yes">Are you sure you want to delete tracks on device. Original tracks will still be available on Jellyfin server.</property>
+        <property name="body" translatable="yes">Are you sure you want to delete tracks on device. Original tracks will still be available on server.</property>
         <property name="default-response">cancel</property>
         <property name="close-response">delete</property>
         <responses>

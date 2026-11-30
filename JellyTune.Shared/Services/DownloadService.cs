@@ -143,7 +143,7 @@ public class DownloadService : IDownloadService
     /// <returns></returns>
     public string? GetHumanReadableSize(long? size)
     {
-        string[] sizes = ["B", "KB", "MB", "GB", "TB"];
+        string[] sizes = ["bytes", "KB", "MB", "GB", "TB"];
         var order = 0;
 
         while (size >= 1024 && order < sizes.Length - 1)

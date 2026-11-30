@@ -10,8 +10,6 @@ public sealed class BackgroundService : IDisposable
     private readonly Connection _connection;
     private readonly string _localName;
     private readonly IBackgroundPortal _portal;
-    private  bool? _backgroundAllowed;
-    private Task<bool>? _backgroundPermissionTask;
 
     public BackgroundService(Connection connection, string localName)
     {
@@ -20,10 +18,14 @@ public sealed class BackgroundService : IDisposable
         _portal = _connection.CreateProxy<IBackgroundPortal>(Destination, PortalPath);
     }
 
+    /// <summary>
+    /// Request sending application to background. NOTE: Doesn't work on local environment
+    /// </summary>
+    /// <param name="reason"></param>
+    /// <returns></returns>
     public async Task<bool> RequestBackgroundAsync(string reason)
     {
         var token = $"jellytune_{Guid.NewGuid():N}";
-
         var options = new Dictionary<string, object>
         {
             ["handle_token"] = token,
@@ -47,20 +49,10 @@ public sealed class BackgroundService : IDisposable
         return await completion.Task;
     }
 
-    public async Task RegisterApplicationAsync()
-    {
-        try
-        {
-            var registry = _connection.CreateProxy<IHostPortalRegistry>("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop");
-            await registry.RegisterAsync("io.github.bacmanni.jellytune", new Dictionary<string, object>());
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            throw;
-        }
-    }
-    
+    /// <summary>
+    /// Change background application state
+    /// </summary>
+    /// <param name="message"></param>
     public async Task SetStatusAsync(string message)
     {
         await _portal.SetStatusAsync(
@@ -70,31 +62,6 @@ public sealed class BackgroundService : IDisposable
             });
     }
 
-    private async Task<bool> EnsureBackgroundAllowedAsync()
-    {
-        if (_backgroundAllowed.HasValue)
-            return _backgroundAllowed.Value;
-
-        if (_backgroundPermissionTask != null)
-            return await _backgroundPermissionTask;
-
-        try
-        {
-            _backgroundPermissionTask = RequestBackgroundAsync("Allow JellyTune to continue playing music when its window is closed.");
-            _backgroundAllowed = await _backgroundPermissionTask;
-            return _backgroundAllowed.Value;
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Background permission request failed: {ex}");
-            return false;
-        }
-        finally
-        {
-            _backgroundPermissionTask = null;
-        }
-    }
-    
     public void Dispose()
     {
 

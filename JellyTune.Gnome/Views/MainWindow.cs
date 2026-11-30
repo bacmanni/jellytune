@@ -127,6 +127,7 @@ public partial class MainWindow
     
     private bool _initialized;
     private bool _closeRequestInProgress;
+    private bool _applicationHeld;
     
     public static MainWindow NewWithValues(MainWindowController controller, Application application)
     {
@@ -370,10 +371,15 @@ public partial class MainWindow
         if (_controller.ConfigurationService.Get().CloseWindowToBackground)
         {
             _closeRequestInProgress = true;
-            _ = HandleBackgroundCloseAsync();
+            _ = CheckBackgroundClosingAsync();
             return true;
         }
-        
+
+        return CheckDownloading();
+    }
+
+    private bool CheckDownloading()
+    {
         // Show alert if there are file downloads in progress
         if (_controller.DownloadService.IsDownloading())
         {
@@ -387,31 +393,45 @@ public partial class MainWindow
                     _application.Quit();
                 }
             };
+            
             return true;
         }
 
         return false;
     }
-
-    private async Task HandleBackgroundCloseAsync()
+    
+    private async Task CheckBackgroundClosingAsync()
     {
         try
         {
             var allowed = await _dBusService.BackgroundService.RequestBackgroundAsync("Closing window");
-            if (allowed)
-            {
-                Hide();
+            if (!allowed)
+                return;
 
-            }
-            else
+            if (!_applicationHeld)
             {
-                Console.WriteLine("Background running is not allowed!");
+                _application.Hold();
+                _applicationHeld = true;
             }
+            
+            Hide();
         }
         finally
         {
+            CheckDownloading();
             _closeRequestInProgress = false;
         }
+    }
+    
+    private void QuitApplication()
+    {
+        if (_applicationHeld)
+        {
+            _application.Release();
+            _applicationHeld = false;
+        }
+
+        _application.Quit();
     }
     
     private void PlaylistTracksControllerOnPlaylistTracksStateChanged(object? sender, PlaylistTracksStateArgs e)
@@ -587,9 +607,9 @@ public partial class MainWindow
         var shortcuts = ShortcutsDialog.New();
         
         var general = ShortcutsSection.New("General");
-        general.Add(CreateShortcutsItem("Show Search", "win.search"));
         general.Add(CreateShortcutsItem("Show Albums", "win.view('page1')"));
         general.Add(CreateShortcutsItem("Show Playlists", "win.view('page2')"));
+        general.Add(CreateShortcutsItem("Show Search", "win.search"));
         general.Add(CreateShortcutsItem("Refresh Albums From Server", "win.refresh"));
         general.Add(CreateShortcutsItem("Show Preferences", "win.preferences"));
         general.Add(CreateShortcutsItem("Quit", "win.quit"));
@@ -1008,5 +1028,5 @@ public partial class MainWindow
     /// </summary>
     /// <param name="sender">Gio.SimpleAction</param>
     /// <param name="e">EventArgs</param>
-    private void Quit(SimpleAction sender, EventArgs e) => OnWindowCloseRequest(this, EventArgs.Empty);
+    private void Quit(SimpleAction sender, EventArgs e) => QuitApplication();
 }
