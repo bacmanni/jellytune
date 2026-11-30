@@ -137,7 +137,7 @@ class Program
         }
         
         Console.WriteLine("Present window");
-        _mainWindow.Present();
+        _mainWindow.PresentWithTime(0);
     }
 
     private void ApplicationOnShutdown(Gio.Application sender, EventArgs args)

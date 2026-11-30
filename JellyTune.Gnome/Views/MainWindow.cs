@@ -990,8 +990,8 @@ public partial class MainWindow
     {
         Console.WriteLine($"Starting window");
         _application.AddWindow(this);
-        Present();
-
+        PresentWithTime(0);
+        
         // Open dbus session
         await _dBusService.ConnectAsync();
        
