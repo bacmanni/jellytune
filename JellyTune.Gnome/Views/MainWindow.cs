@@ -349,8 +349,17 @@ public partial class MainWindow
         _playlistTracksToolbarView.SetContent(_playlistTracksView);
         OnNotify += OnWindowNotify;
         OnCloseRequest += OnWindowCloseRequest;
+        OnMap += OnWindowMap;
         _ = UpdateMainMenu();
         _initialized = true;
+    }
+
+    private void OnWindowMap(Widget sender, EventArgs args)
+    {
+        if (_controller.PlayerService.IsPaused() || _controller.PlayerService.IsPlaying())
+        {
+            _playerRevealer.SetRevealChild(true);
+        }
     }
 
     private void ActPlaylistOnActivate(SimpleAction sender, SimpleAction.ActivateSignalArgs args)
