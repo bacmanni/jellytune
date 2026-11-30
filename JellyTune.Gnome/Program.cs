@@ -130,9 +130,14 @@ class Program
     private void ApplicationOnActivate(Gio.Application sender, EventArgs args)
     {
         if (_mainWindow == null)
+        {
             _mainWindow = MainWindow.NewWithValues(_mainWindowController, _application);
-
-        _ = _mainWindow.StartAsync();
+            _ = _mainWindow.StartAsync();
+            return;
+        }
+        
+        Console.WriteLine("Present window");
+        _mainWindow.Present();
     }
 
     private void ApplicationOnShutdown(Gio.Application sender, EventArgs args)
