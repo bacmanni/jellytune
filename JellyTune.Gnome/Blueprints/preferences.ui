@@ -28,7 +28,7 @@
                         <child>
                             <object class="AdwSwitchRow" id="_closeWindowToBackground">
                                 <property name="title" translatable="yes">Hide application on quit</property>
-                                <property name="subtitle" translatable="yes">Quit sends application to background</property>
+                                <property name="subtitle" translatable="yes">Allow application to run on background</property>
                             </object>
                         </child>
                     </object>
