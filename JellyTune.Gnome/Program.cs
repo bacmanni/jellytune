@@ -5,7 +5,6 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using Gio;
-using Gtk;
 using Jellyfin.Sdk;
 using JellyTune.Gnome.Helpers;
 using JellyTune.Gnome.Views;
@@ -19,6 +18,7 @@ using Microsoft.Kiota.Abstractions.Authentication;
 using Application = Adw.Application;
 using Functions = Gio.Functions;
 using Module = Gtk.Module;
+using Task = System.Threading.Tasks.Task;
 
 namespace JellyTune.Gnome;
 
@@ -29,7 +29,7 @@ class Program
     private readonly MainWindowController  _mainWindowController;
     private MainWindow? _mainWindow;
     private readonly NetworkMonitor _monitor;
-    
+
     private static readonly ApplicationInfo ApplicationInfo = new()
     {
         Id = "io.github.bacmanni.jellytune",
@@ -122,11 +122,58 @@ class Program
 
         _mainWindowController = new MainWindowController(apiService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
         
-        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.FlagsNone);
+        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.NonUnique);
         _application.OnActivate += ApplicationOnActivate;
         _application.OnShutdown += ApplicationOnShutdown;
+
+        var quitAction = SimpleAction.New("quit", null);
+        quitAction.OnActivate += (_, _) =>
+        {
+            _ = RequestQuitAsync();
+        };
+        
+        _application.AddAction(quitAction);
     }
 
+    private async Task RequestQuitAsync()
+    {
+        var downloadService = _serviceProvider.GetService<IDownloadService>();
+
+        // Should we show download confirmation
+        if (_mainWindow != null && downloadService?.IsDownloading() == true)
+        {
+            _mainWindow.Present();
+            var quit = await ShowDownloadConfirmationAsync();
+            
+            // User clicked cancel
+            if (!quit) return;
+        }
+
+        _application.Quit();
+    }
+    
+    private async Task<bool> ShowDownloadConfirmationAsync()
+    {
+        var taskCompletionSource = new TaskCompletionSource<bool>();
+        
+        var alert = DownloadProgressAlert.NewWithValues();
+        alert.Present(_mainWindow);
+        alert.OnResponse += (dialog, signalArgs) =>
+        {
+            if (signalArgs.Response == "close")
+            {
+                _mainWindowController.DownloadService.CancelDownload();
+                taskCompletionSource.SetResult(true);
+            }
+            else
+            {
+                taskCompletionSource.SetResult(false);
+            }
+        };
+
+        return await taskCompletionSource.Task;
+    }
+    
     private void ApplicationOnActivate(Gio.Application sender, EventArgs args)
     {
         if (_mainWindow == null)
@@ -135,11 +182,14 @@ class Program
             _ = _mainWindow.StartAsync();
             return;
         }
+
+        if (_mainWindow.IsApplicationHeld)
+            _mainWindow.Release();
         
         Console.WriteLine("Present window");
-        _mainWindow.PresentWithTime(0);
+        _mainWindow.Present();
     }
-
+    
     private void ApplicationOnShutdown(Gio.Application sender, EventArgs args)
     {
         if (_mainWindow != null)

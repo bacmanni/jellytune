@@ -5,7 +5,6 @@ using GLib;
 using GObject;
 using Gtk;
 using JellyTune.Gnome.DBus;
-using JellyTune.Gnome.DBus.MediaPlayer;
 using JellyTune.Gnome.Helpers;
 using JellyTune.Shared.Controls;
 using JellyTune.Shared.Enums;
@@ -128,6 +127,8 @@ public partial class MainWindow
     private bool _initialized;
     private bool _closeRequestInProgress;
     private bool _applicationHeld;
+
+    public bool IsApplicationHeld => _applicationHeld;
     
     public static MainWindow NewWithValues(MainWindowController controller, Application application)
     {
@@ -286,7 +287,7 @@ public partial class MainWindow
 
         //Quit Action
         var actQuit = SimpleAction.New("quit", null);
-        actQuit.OnActivate += Quit;
+        //actQuit.OnActivate += Quit;
         AddAction(actQuit);
         _application.SetAccelsForAction("win.quit", new[] { "<Primary>q" });
 
@@ -354,6 +355,41 @@ public partial class MainWindow
         _initialized = true;
     }
 
+    private bool OnWindowCloseRequest(Window sender, EventArgs args)
+    {
+        if (_closeRequestInProgress) return false;
+        
+        _closeRequestInProgress = true;
+        if (_controller.ConfigurationService.Get().CloseWindowToBackground)
+        {
+            _ = CloseToBackgroundAsync();
+            return true;
+        }
+
+        _closeRequestInProgress = false;
+        _application.ActivateAction("quit", null);
+        return true;
+    }
+    
+    private async Task CloseToBackgroundAsync()
+    {
+        if (_dBusService.BackgroundService == null) throw new ArgumentNullException();
+
+        var allowed = await _dBusService.BackgroundService.RequestBackgroundAsync("Closing window");
+        if (!allowed)
+            _application.ActivateAction("quit", null);
+
+        if (!_applicationHeld)
+        {
+            _application.Hold();
+            _applicationHeld = true;
+        }
+        
+        Hide();
+        _closeRequestInProgress = false;
+    }
+
+    
     private void ActPlaylistOnActivate(SimpleAction sender, SimpleAction.ActivateSignalArgs args)
     {
         if (_controller.PlayerService.HasTracks())
@@ -364,77 +400,6 @@ public partial class MainWindow
         }
     }
 
-    private bool OnWindowCloseRequest(Window sender, EventArgs args)
-    {
-        if (_closeRequestInProgress)
-            return true;
-        
-        if (_controller.ConfigurationService.Get().CloseWindowToBackground)
-        {
-            _closeRequestInProgress = true;
-            _ = CheckBackgroundClosingAsync();
-            return true;
-        }
-
-        return CheckDownloading();
-    }
-
-    private bool CheckDownloading()
-    {
-        // Show alert if there are file downloads in progress
-        if (_controller.DownloadService.IsDownloading())
-        {
-            var alert = DownloadProgressAlert.NewWithValues();
-            alert.Present(this);
-            alert.OnResponse += (dialog, signalArgs) =>
-            {
-                if (signalArgs.Response == "close")
-                {
-                    _controller.DownloadService.CancelDownload();
-                    _application.Quit();
-                }
-            };
-            
-            return true;
-        }
-
-        return false;
-    }
-    
-    private async Task CheckBackgroundClosingAsync()
-    {
-        try
-        {
-            var allowed = await _dBusService.BackgroundService.RequestBackgroundAsync("Closing window");
-            if (!allowed)
-                return;
-
-            if (!_applicationHeld)
-            {
-                _application.Hold();
-                _applicationHeld = true;
-            }
-            
-            Hide();
-        }
-        finally
-        {
-            CheckDownloading();
-            _closeRequestInProgress = false;
-        }
-    }
-    
-    private void QuitApplication()
-    {
-        if (_applicationHeld)
-        {
-            _application.Release();
-            _applicationHeld = false;
-        }
-
-        _application.Quit();
-    }
-    
     private void PlaylistTracksControllerOnPlaylistTracksStateChanged(object? sender, PlaylistTracksStateArgs e)
     {
         _downloadPlaylistButton.UpdateSensitivity(true);
@@ -1026,10 +991,9 @@ public partial class MainWindow
         base.Dispose();
     }
 
-    /// <summary>
-    /// Occurs when quit action is triggered
-    /// </summary>
-    /// <param name="sender">Gio.SimpleAction</param>
-    /// <param name="e">EventArgs</param>
-    private void Quit(SimpleAction sender, EventArgs e) => QuitApplication();
+    public void Release()
+    {
+        _application.Release();
+        _applicationHeld = false;
+    }
 }
