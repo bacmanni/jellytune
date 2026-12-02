@@ -122,7 +122,7 @@ class Program
 
         _mainWindowController = new MainWindowController(apiService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
         
-        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.NonUnique);
+        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.FlagsNone);
         _application.OnActivate += ApplicationOnActivate;
         _application.OnShutdown += ApplicationOnShutdown;
 
