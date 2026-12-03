@@ -3,6 +3,12 @@
     <template class="JellyTuneDownloadProgressAlert">
         <property name="heading" translatable="yes">Active downloads</property>
         <property name="body">There are active downloads in the background. Closing application will cancel all active downloads. Are you sure you want to close application?</property>
+        <property name="extra-child">
+            <object class="GtkProgressBar" id="_downloadProgress">
+                <property name="show-text">true</property>
+                <property name="text">Downloading...</property>
+            </object>
+        </property>
         <property name="default-response">cancel</property>
         <property name="close-response">close</property>
         <responses>

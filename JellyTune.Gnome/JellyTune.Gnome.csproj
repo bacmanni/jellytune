@@ -17,6 +17,7 @@
       <PackageReference Include="GirCore.GLib-2.0" Version="0.8.1" />
       <PackageReference Include="GirCore.GObject-2.0" Version="0.8.1" />
       <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" />
+      <PackageReference Include="GirCore.Secret-1" Version="0.8.1" />
       <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
       <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
       <PackageReference Include="NetVips" Version="3.2.0" />

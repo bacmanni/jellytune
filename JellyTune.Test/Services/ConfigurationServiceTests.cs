@@ -11,6 +11,7 @@ namespace JellyTune.Test.Services;
 public class ConfigurationServiceTests
 {
     private readonly Mock<IFileSystem> _mockFileSystem;
+    private readonly Mock<IKeyringService> _mockKeyringService;
     private readonly IConfigurationService _configurationService;
 
     private readonly string _applicationId;
@@ -19,7 +20,8 @@ public class ConfigurationServiceTests
     {
         _applicationId = "test.application.id";
         _mockFileSystem  = new Mock<IFileSystem>();
-        _configurationService = new ConfigurationService(_mockFileSystem.Object, new ApplicationInfo() { Developer = "Joni Bäckström"}, "config", "cache");
+        _mockKeyringService = new Mock<IKeyringService>();
+        _configurationService = new ConfigurationService(_mockKeyringService.Object, _mockFileSystem.Object, new ApplicationInfo() { Developer = "Joni Bäckström"}, "config", "cache");
     }
 
     [Fact]

@@ -134,6 +134,10 @@ public class DownloadService : IDownloadService
             Console.WriteLine($"Deleted parent: {_downloadingParentId}");
             DeleteParent(_downloadingParentId.Value);
         }
+        else
+        {
+            Console.WriteLine($"Nothing to cancel");
+        }
     }
 
     /// <summary>

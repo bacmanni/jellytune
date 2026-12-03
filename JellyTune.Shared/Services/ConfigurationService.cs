@@ -11,7 +11,7 @@ using JellyTune.Shared.Models;
 
 namespace JellyTune.Shared.Services;
 
-public class ConfigurationService(IFileSystem fileSystem, ApplicationInfo applicationInfo, string? configurationDir, string? cacheDir) : IConfigurationService
+public class ConfigurationService(IKeyringService keyringService, IFileSystem fileSystem, ApplicationInfo applicationInfo, string? configurationDir, string? cacheDir) : IConfigurationService
 {
     private readonly ApplicationInfo _applicationInfo = applicationInfo;
     private readonly string _keySalt = "37cee24e-26a3-4a71-8e92-3bb5cecfcbc3";
@@ -33,8 +33,10 @@ public class ConfigurationService(IFileSystem fileSystem, ApplicationInfo applic
         var filename = GetFilename();
         
         var configuration = _configuration.ShallowCopy();
-        configuration.Password = Encrypt(configuration.Password);
         
+        // Handle old password and store it to new
+        keyringService.StorePasswordAsync(configuration.ServerUrl, configuration.Username, configuration.Password);
+        configuration.Password = string.Empty;
         var json = JsonSerializer.Serialize(configuration,  options: new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) });
         
         fileSystem.File.WriteAllText(filename, json);
@@ -88,8 +90,8 @@ public class ConfigurationService(IFileSystem fileSystem, ApplicationInfo applic
 
                 try
                 {
-                    var decrypted = Decrypt(_configuration.Password);
-                    _configuration.Password = decrypted;
+                    var password = !string.IsNullOrEmpty(configuration.Password) ? Decrypt(configuration.Password) : keyringService.GetPasswordAsync(_configuration.ServerUrl, _configuration.Username);
+                    _configuration.Password = password;
                 }
                 catch (Exception e)
                 {
@@ -164,8 +166,6 @@ public class ConfigurationService(IFileSystem fileSystem, ApplicationInfo applic
 
         return Convert.ToBase64String(combined);
     }
-    
-    
     
     /// <summary>
     /// Get application configuration file directory

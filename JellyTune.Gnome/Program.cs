@@ -7,6 +7,7 @@ using System.Text;
 using Gio;
 using Jellyfin.Sdk;
 using JellyTune.Gnome.Helpers;
+using JellyTune.Gnome.Services;
 using JellyTune.Gnome.Views;
 using JellyTune.Shared.Controls;
 using JellyTune.Shared.Handlers;
@@ -75,6 +76,7 @@ class Program
         Module.Initialize();
         Adw.Module.Initialize();
         Gio.Module.Initialize();
+        Secret.Module.Initialize();
         
         // This initializes template use
         GirCore.Integration.Initialize();
@@ -122,7 +124,7 @@ class Program
 
         _mainWindowController = new MainWindowController(apiService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
         
-        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.FlagsNone);
+        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.NonUnique);
         _application.OnActivate += ApplicationOnActivate;
         _application.OnShutdown += ApplicationOnShutdown;
 
@@ -137,10 +139,8 @@ class Program
 
     private async Task RequestQuitAsync()
     {
-        var downloadService = _serviceProvider.GetService<IDownloadService>();
-
         // Should we show download confirmation
-        if (_mainWindow != null && downloadService?.IsDownloading() == true)
+        if (_mainWindow != null && _mainWindowController.DownloadService.IsDownloading())
         {
             _mainWindow.Present();
             var quit = await ShowDownloadConfirmationAsync();
@@ -156,7 +156,7 @@ class Program
     {
         var taskCompletionSource = new TaskCompletionSource<bool>();
         
-        var alert = DownloadProgressAlert.NewWithValues();
+        var alert = DownloadProgressAlert.NewWithValues(_mainWindowController.DownloadService);
         alert.Present(_mainWindow);
         alert.OnResponse += (dialog, signalArgs) =>
         {
@@ -241,7 +241,7 @@ class Program
         
         // Project related
         serviceCollection.AddSingleton<IConfigurationService, ConfigurationService>(
-            serviceProvider => new ConfigurationService(fileSystem: serviceProvider.GetRequiredService<IFileSystem>(), applicationInfo: applicationInfo, GLib.Functions.GetUserConfigDir(), GLib.Functions.GetUserCacheDir())
+            serviceProvider => new ConfigurationService(keyringService: serviceProvider.GetRequiredService<IKeyringService>(), fileSystem: serviceProvider.GetRequiredService<IFileSystem>(), applicationInfo: applicationInfo, GLib.Functions.GetUserConfigDir(), GLib.Functions.GetUserCacheDir())
         );
         
         serviceCollection.AddSingleton<IFileSystem, FileSystem>();
@@ -249,6 +249,7 @@ class Program
         serviceCollection.AddSingleton<IJellyTuneApiService, JellyTuneApiService>();
         serviceCollection.AddSingleton<IPlayerService, PlayerService>();
         serviceCollection.AddSingleton<IFileService, FileService>();
+        serviceCollection.AddSingleton<IKeyringService, KeyringService>(serviceProvider => new KeyringService(applicationInfo));
         serviceCollection.AddSingleton<MainWindowController>();
     }
     
