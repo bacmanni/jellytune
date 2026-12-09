@@ -35,7 +35,7 @@ public partial class MainWindow
     private StartupController _startupController;
 
     private DBusService _dBusService;
-
+    
     private PlayerController _playerController;
     private PlayerView  _playerView;
 
@@ -72,6 +72,8 @@ public partial class MainWindow
     private CancellationTokenSource? _menuUpdateCancellationCts;
     private CancellationTokenSource? _searchAlbumsCts;
 
+    [Connect] private ToastOverlay _remoteControlOverlay;
+    
     [Connect] private DownloadButton _downloadAlbumButton;
     [Connect] private DownloadButton _downloadPlaylistButton;
     
@@ -145,7 +147,8 @@ public partial class MainWindow
         _controller.OnApplicationBackgroundChanged += ControllerOnApplicationBackgroundChanged;
         _controller.PlayerService.OnPlayerStateChanged += OnPlayerStateChanged;
         _controller.ConfigurationService.OnSaved += ConfigurationServiceOnSaved;
-
+        _controller.JellyTuneWebSocketService.OnActionReceived += JellyTuneWebSocketServiceOnActionReceived;
+        
         // Album list
         _albumlistController = new AlbumlistController(_controller.JellyTuneApiService,
             _controller.ConfigurationService, _controller.FileService);
@@ -355,6 +358,13 @@ public partial class MainWindow
         _initialized = true;
     }
 
+    private void JellyTuneWebSocketServiceOnActionReceived(object? sender, WebSocketEventArgs e)
+    {
+        var toast = Toast.New($"Remote: {e.Message}");
+        toast.SetTimeout(2);
+        _remoteControlOverlay.AddToast(toast);
+    }
+
     private bool OnWindowCloseRequest(Window sender, EventArgs args)
     {
         if (_closeRequestInProgress) return false;
@@ -436,6 +446,14 @@ public partial class MainWindow
         if (e.Changes.ContainsKey("ServerUrl") || e.Changes.ContainsKey("Username") || e.Changes.ContainsKey("Password") || e.Changes.ContainsKey("CollectionId") ||  e.Changes.ContainsKey("PlaylistCollectionId"))
         {
             _ = RefreshLists();
+        }
+
+        if (e.Changes.ContainsKey("AllowRemoteControl"))
+        {
+            if (e.Configuration.AllowRemoteControl)
+                _controller.JellyTuneWebSocketService.ConnectAsync();
+            else
+                _controller.JellyTuneWebSocketService.DisconnectAsync();
         }
     }
 
@@ -959,7 +977,7 @@ public partial class MainWindow
         
         // Open dbus session
         await _dBusService.ConnectAsync();
-       
+        
         var startupState = await _startupController.StartAsync();
         if (startupState != StartupState.Finished)
         {
@@ -970,6 +988,9 @@ public partial class MainWindow
             await taskCompletionSource.Task;
         }
         
+        if (_controller.ConfigurationService.Get().AllowRemoteControl)
+            await _controller.JellyTuneWebSocketService.ConnectAsync();
+        
         await UpdateMainMenu();
         await RefreshLists();
     }
@@ -979,6 +1000,7 @@ public partial class MainWindow
         _controller.OnApplicationBackgroundChanged -= ControllerOnApplicationBackgroundChanged;
         _controller.ConfigurationService.OnSaved -= ConfigurationServiceOnSaved;
         _controller.PlayerService.OnPlayerStateChanged -= OnPlayerStateChanged;
+        _controller.JellyTuneWebSocketService.OnActionReceived -= JellyTuneWebSocketServiceOnActionReceived;
         _searchField.OnSearchChanged -= SearchFieldOnSearchChanged;
         
         _playerController.Dispose();

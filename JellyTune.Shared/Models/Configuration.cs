@@ -59,11 +59,16 @@ public class Configuration
     /// Highlight currently playing lyric if data available
     /// </summary>
     public bool ShowLyricHighlight {  get; set; } = false;
-    
+
     /// <summary>
     /// Should quit only close application to the background
     /// </summary>
-    public bool CloseWindowToBackground { get; set; }
+    public bool CloseWindowToBackground { get; set; } = false;
+    
+    /// <summary>
+    /// Is remote control allowed
+    /// </summary>
+    public bool AllowRemoteControl { get; set; } = false;
     
     /// <summary>
     /// How many retries request tries if failed

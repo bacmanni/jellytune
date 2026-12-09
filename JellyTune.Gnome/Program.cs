@@ -90,6 +90,7 @@ class Program
         var fileService = _serviceProvider.GetService<IFileService>();
         var configurationService = _serviceProvider.GetService<IConfigurationService>();
         var downloadService = _serviceProvider.GetService<IDownloadService>();
+        var jellyTuneWebSocketService = _serviceProvider.GetService<IJellyTuneWebSocketService>();
         
         if (configurationService == null)
             throw new Exception("Failed to get configuration service");
@@ -110,7 +111,7 @@ class Program
         var resourceFile = Path.GetFullPath(Path.GetDirectoryName(AppContext.BaseDirectory ) ?? throw new Exception("Could not get executing assembly location")) + $"/{ApplicationInfo.Id}.gresource";
         Functions.ResourcesRegister(Functions.ResourceLoad(resourceFile));
         
-        if (apiService == null || playerService == null || fileService == null)
+        if (apiService == null || playerService == null || fileService == null || downloadService == null || jellyTuneWebSocketService == null)
             throw new Exception("Failed to load required services");
         
         _monitor = Gio.Functions.NetworkMonitorGetDefault();
@@ -122,9 +123,14 @@ class Program
             playerService.NetworkAvailabilityChanged(available);
         }
 
-        _mainWindowController = new MainWindowController(apiService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
+        _mainWindowController = new MainWindowController(apiService, jellyTuneWebSocketService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
         
-        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.NonUnique);
+        _application = Application.New(ApplicationInfo.Id,  ApplicationFlags.FlagsNone);
+        
+#if DEBUG
+      _application = Application.New(ApplicationInfo.Id,  ApplicationFlags.NonUnique);   
+#endif
+        
         _application.OnActivate += ApplicationOnActivate;
         _application.OnShutdown += ApplicationOnShutdown;
 
@@ -200,8 +206,12 @@ class Program
 
         _mainWindow?.Dispose();
         _mainWindowController.Dispose();
-        
-        if (_serviceProvider is IDisposable disposable)
+
+        if (_serviceProvider is IAsyncDisposable asyncDisposable)
+        {
+            asyncDisposable.DisposeAsync();
+        }
+        else if (_serviceProvider is IDisposable disposable)
         {
             disposable.Dispose();
         }
@@ -249,6 +259,7 @@ class Program
         serviceCollection.AddSingleton<IJellyTuneApiService, JellyTuneApiService>();
         serviceCollection.AddSingleton<IPlayerService, PlayerService>();
         serviceCollection.AddSingleton<IFileService, FileService>();
+        serviceCollection.AddSingleton<IJellyTuneWebSocketService, JellyTuneWebSocketService>(serviceProvider => new JellyTuneWebSocketService(serviceProvider.GetRequiredService<IConfigurationService>(), serviceProvider.GetRequiredService<IJellyTuneApiService>(), serviceProvider.GetRequiredService<IPlayerService>(),applicationInfo));
         serviceCollection.AddSingleton<IKeyringService, KeyringService>(serviceProvider => new KeyringService(applicationInfo));
         serviceCollection.AddSingleton<MainWindowController>();
     }

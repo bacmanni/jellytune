@@ -70,14 +70,16 @@
                                             </child>
                                             <child>
                                                 <object class="GtkRevealer" id="_results">
-                                                    <property name="transition-type">crossfade</property>
+                                                    <property name="transition-type">crossfade</property>k
                                                     <property name="reveal-child">false</property>
                                                     <child>
                                                         <object class="GtkImage" id="_albumArt">
                                                             <property name="tooltip-text" translatable="yes">Copy to clipboard</property>
                                                             <property name="overflow">hidden</property>
                                                             <property name="valign">start</property>
-                                                            <property name="margin-bottom">6</property>
+                                                            <property name="margin-start">3</property>
+                                                            <property name="margin-end">3</property>
+                                                            <property name="margin-bottom">3</property>
                                                             <style>
                                                                 <class name="icon-dropshadow"/>
                                                                 <class name="album-art-big"/>

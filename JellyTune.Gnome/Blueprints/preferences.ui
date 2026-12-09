@@ -31,6 +31,12 @@
                                 <property name="subtitle" translatable="yes">Allow application to run on background</property>
                             </object>
                         </child>
+                        <child>
+                            <object class="AdwSwitchRow" id="_allowRemoteControl">
+                                <property name="title" translatable="yes">Allow remote control</property>
+                                <property name="subtitle" translatable="yes">Increases background data usage</property>
+                            </object>
+                        </child>
                     </object>
                 </child>
                 <child>

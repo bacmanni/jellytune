@@ -14,6 +14,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     private readonly JellyfinApiClient _jellyfinApiClient;
 
     private readonly int _searchCount = 30;
+    private GeneralCommandType[] _commandTypes = [GeneralCommandType.Play, GeneralCommandType.PlayState ];
     private Guid? _collectionId;
     private string? _sessionId;
     private Guid? _userId;
@@ -465,7 +466,6 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <param name="albumIds"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    /// <exception cref="NotImplementedException"></exception>
     public async Task<List<Download>> GetDownloadsAsync(IEnumerable<Guid> albumIds,
         CancellationToken cancellationToken = default)
     {
@@ -714,6 +714,10 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
         return $"{url}&api_key={_sdkClientSettings.AccessToken}&ApiKey={_sdkClientSettings.AccessToken}&PlaySessionId={sessionId}";
     }
 
+    /// <summary>
+    /// Get playback session id
+    /// </summary>
+    /// <returns></returns>
     public async Task<string?> GetPlaybackAsync()
     {
         var deviceId = _configurationService.Get().DeviceId;
@@ -725,12 +729,13 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
         if (result == null || result.Count < 1) return null;
         return result[0].Id;
     }
-    
+
     /// <summary>
     /// Send server information about starting playback
     /// </summary>
     /// <param name="trackId"></param>
-    public async Task<string?> StartPlaybackAsync(Guid trackId)
+    /// <param name="queue"></param>
+    public async Task<string?> StartPlaybackAsync(Guid trackId, List<Track> queue)
     {
         var body1 = new PlaybackInfoDto
         {
@@ -745,14 +750,15 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
         if (result == null)
             throw new Exception("Could not get PlaySessionId");
         
-        var body2 = new PlaybackStartInfo
+        var body2 = new PlaybackStartInfo()
         {
             ItemId = trackId,
             PlayMethod = PlaybackStartInfo_PlayMethod.Transcode,
             PositionTicks = 0,
-            CanSeek = true,
+            CanSeek = false,
             SessionId = _sessionId,
-            PlaySessionId = result.PlaySessionId
+            PlaySessionId = result.PlaySessionId,
+            NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
         };
 
         await _jellyfinApiClient.Sessions.Playing.PostAsync(body2).ConfigureAwait(true);
@@ -765,9 +771,10 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <param name="sessiondId"></param>
     /// <param name="trackId"></param>
     /// <param name="position"></param>
-    public async Task PausePlaybackAsync(string sessiondId, Guid trackId, int? position)
+    /// <param name="queue"></param>
+    public async Task PausePlaybackAsync(string sessiondId, Guid trackId, int position, List<Track> queue)
     {
-        long? ticks = position.HasValue ? TimeSpan.FromMilliseconds(position.Value).Ticks : null;
+        long? ticks = TimeSpan.FromMilliseconds(position).Ticks;
 
         var body = new PlaybackStartInfo
         {
@@ -775,9 +782,10 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
             PlayMethod = PlaybackStartInfo_PlayMethod.Transcode,
             IsPaused = true,
             PositionTicks = ticks,
-            CanSeek = true,
+            CanSeek = false,
             PlaySessionId = sessiondId,
             SessionId = _sessionId,
+            NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
         };
         
         await _jellyfinApiClient.Sessions.Playing.PostAsync(body).ConfigureAwait(true);
@@ -789,22 +797,24 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <param name="sessionId"></param>
     /// <param name="trackId"></param>
     /// <param name="position"></param>
-    public async Task ResumePlaybackAsync(string sessionId, Guid trackId, int? position)
+    /// <param name="queue"></param>
+    public async Task ResumePlaybackAsync(string sessionId, Guid trackId, int? position, List<Track>? queue)
     {
         long? ticks = position.HasValue ? TimeSpan.FromMilliseconds(position.Value).Ticks : null;
         
         var body = new PlaybackStartInfo
         {
             ItemId = trackId,
-            PlayMethod = PlaybackStartInfo_PlayMethod.Transcode,
+            NowPlayingQueue = queue?.Select(q => new QueueItem() { Id =  q.Id }).ToList(),
+            PlayMethod = PlaybackStartInfo_PlayMethod.DirectPlay,
             IsPaused = false,
             PositionTicks = ticks,
-            CanSeek = true,
+            CanSeek = false,
             PlaySessionId = sessionId,
             SessionId = _sessionId,
         };
 
-        await _jellyfinApiClient.Sessions.Playing.PostAsync(body).ConfigureAwait(true);
+        await _jellyfinApiClient.Sessions.Playing.PostAsync(body).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -992,19 +1002,153 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     }
 
     /// <summary>
+    /// Get active access token
+    /// </summary>
+    /// <returns></returns>
+    
+    public string GetAccessToken()
+    {
+        return _sdkClientSettings.AccessToken ?? throw new ArgumentNullException();
+    }
+
+    /// <summary>
+    /// Register media controls
+    /// </summary>
+    /// <returns></returns>
+    public async Task RegisterMediaControlAsync()
+    {
+        await _jellyfinApiClient.Sessions.Capabilities.PostAsync(requestConfiguration =>
+        {
+            requestConfiguration.QueryParameters.PlayableMediaTypes = [MediaType.Audio];
+            requestConfiguration.QueryParameters.SupportsMediaControl = true;
+            requestConfiguration.QueryParameters.SupportedCommands = _commandTypes;
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Unregister media controls
+    /// </summary>
+    /// <returns></returns>
+    public async Task UnRegisterMediaControlAsync()
+    {
+        await _jellyfinApiClient.Sessions.Capabilities.PostAsync(requestConfiguration =>
+        {
+            requestConfiguration.QueryParameters.PlayableMediaTypes = [MediaType.Audio];
+            requestConfiguration.QueryParameters.SupportsMediaControl = false;
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Check if track is part of active collection
+    /// </summary>
+    /// <param name="trackId"></param>
+    /// <returns></returns>
+    public async Task<bool> IsInActiveCollectionAsync(Guid trackId)
+    {
+        var queryResult = await _jellyfinApiClient.Items[trackId].Ancestors.GetAsync().ConfigureAwait(false);
+
+        if (queryResult == null)
+            return false;
+        
+        foreach (var item in queryResult)
+        {
+            if (item.CollectionType == BaseItemDto_CollectionType.Music && item.Id == _collectionId)
+                return true;
+        }
+        
+        return false;
+    }
+
+    /// <summary>
+    /// Get tracks with ids
+    /// </summary>
+    /// <param name="playbackItemIds"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    
+    public async Task<List<Track>> GetTracksAsync(List<Guid> trackIds, CancellationToken cancellationToken = default)
+    {
+        var trackResult = new List<Track>();
+
+        var queryResult = await _jellyfinApiClient.Items.GetAsync(configuration =>
+        {
+            configuration.QueryParameters.Ids = [.. trackIds.Select(t => (Guid?)t)];
+            configuration.QueryParameters.Fields = [ItemFields.SortName];
+        }, cancellationToken).ConfigureAwait(false);
+
+        if (queryResult != null ? queryResult.Items == null : true)
+            return trackResult;
+
+        for (var index = 0; index < queryResult.Items.Count; index++)
+        {
+            var baseItem = queryResult.Items[index];
+            if (baseItem.Id == null || baseItem.Name == null && !baseItem.IndexNumber.HasValue ||
+                !baseItem.AlbumId.HasValue)
+                continue;
+
+            trackResult.Add(new Track
+            {
+                Id = baseItem.Id.GetValueOrDefault(),
+                Number = baseItem.IndexNumber ?? 0,
+                Index = index,
+                Name = baseItem.Name,
+                Artist = baseItem.AlbumArtist ?? string.Empty,
+                Album = baseItem.Album ?? string.Empty,
+                RunTime = baseItem.RunTimeTicks.HasValue
+                    ? TimeSpan.FromTicks(baseItem.RunTimeTicks.Value)
+                    : TimeSpan.Zero,
+                AlbumId = baseItem.AlbumId.Value,
+                HasArtwork = !string.IsNullOrWhiteSpace(baseItem.AlbumPrimaryImageTag),
+                HasLyrics = baseItem.HasLyrics != null && baseItem.HasLyrics.Value,
+                Container =  baseItem.Container ?? "mp3",
+            });
+        }
+
+        return trackResult;
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="playback"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task UpdatePlaybackAsync(PlaybackInfo playback, CancellationToken cancellationToken)
+    {
+        var body = new PlaybackProgressInfo()
+        {
+            ItemId = playback.TrackId,
+            NowPlayingQueue = [.. playback.TrackIds.Select(id => new QueueItem() { Id = id })],
+            IsMuted = playback.IsMuted,
+            IsPaused = playback.IsPaused,
+            CanSeek = false,
+            SessionId = _sessionId,
+            PlaySessionId = playback.SessionId,
+            PositionTicks = playback.Position,
+            RepeatMode = PlaybackProgressInfo_RepeatMode.RepeatNone,
+            PlayMethod = PlaybackProgressInfo_PlayMethod.DirectPlay
+        };
+        
+        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Send server information about stopping playback
     /// </summary>
     /// <param name="sessionId"></param>
     /// <param name="trackId"></param>
-    public async Task StopPlaybackAsync(string sessionId, Guid trackId)
+    /// <param name="queue"></param>
+    public async Task StopPlaybackAsync(string sessionId, Guid trackId, List<Track> queue)
     {
         var body = new PlaybackStopInfo
         {
             ItemId = trackId,
             PlaySessionId = sessionId,
             SessionId = _sessionId,
+            Failed = false,
+            NowPlayingQueue = [.. queue.Select(q => new QueueItem() {  Id = q.Id })],
         };
         
-        await _jellyfinApiClient.Sessions.Playing.Stopped.PostAsync(body).ConfigureAwait(true);
+        await _jellyfinApiClient.Sessions.Playing.Stopped.PostAsync(body).ConfigureAwait(false);
     }
 }

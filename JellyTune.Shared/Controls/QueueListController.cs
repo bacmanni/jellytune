@@ -19,6 +19,13 @@ public sealed class QueueListController : IDisposable
     {
         _playerService = playerService;
         _fileService = fileService;
+        
+        _playerService.OnTracksChanged += PlayerServiceOnTracksChanged;
+    }
+
+    private void PlayerServiceOnTracksChanged(object? sender, EventArgs e)
+    {
+        Update();
     }
 
     /// <summary>

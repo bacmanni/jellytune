@@ -11,6 +11,8 @@ public class PlayerServiceTests
     private readonly Mock<IJellyTuneApiService> _mockJellyTuneApiService;
     private readonly Mock<IFileService> _mockFileService;
     private readonly Mock<IDownloadService> _mockDownloadService;
+    private readonly Mock<IConfigurationService> _mockConfigurationService;
+
     private readonly IPlayerService _playerService;
 
     private readonly Guid _almumId1;
@@ -25,7 +27,9 @@ public class PlayerServiceTests
         _mockJellyTuneApiService = new Mock<IJellyTuneApiService>();
         _mockFileService = new Mock<IFileService>();
         _mockDownloadService = new Mock<IDownloadService>();
-        _playerService = new PlayerService(_mockJellyTuneApiService.Object, _mockFileService.Object, _mockDownloadService.Object);
+        _mockConfigurationService = new Mock<IConfigurationService>();
+        
+        _playerService = new PlayerService(_mockJellyTuneApiService.Object, _mockFileService.Object, _mockDownloadService.Object, _mockConfigurationService.Object);
         
         _almumId1 = Guid.NewGuid();
         var album1 = new Album
@@ -95,7 +99,7 @@ public class PlayerServiceTests
         _mockJellyTuneApiService.Setup(repo => repo.GetAudioStreamUrl(_sessionId, _trackId1, null)).Returns("http://test");
         _mockJellyTuneApiService.Setup(repo => repo.GetAudioStreamUrl(_sessionId, _trackId2, null)).Returns("http://test");
         _mockJellyTuneApiService.Setup(repo => repo.GetAudioStreamUrl(_sessionId, _trackId3, null)).Returns("http://test");
-        _mockJellyTuneApiService.Setup(repo => repo.StartPlaybackAsync(_trackId1)).ReturnsAsync(_sessionId);
+        _mockJellyTuneApiService.Setup(repo => repo.StartPlaybackAsync(_trackId1, It.IsAny<List<Track>>())).ReturnsAsync(_sessionId);
     }
 
     [Fact]

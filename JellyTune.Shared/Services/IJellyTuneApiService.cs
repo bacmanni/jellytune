@@ -11,9 +11,9 @@ public interface IJellyTuneApiService
     public Task<bool> CheckServerAsync(string serverUrl);
     public Task<bool> LoginAsync(string username, string password);
     public Task RequestLibraryRescanAsync();
-    public Task<string?> StartPlaybackAsync(Guid trackId);
+    public Task<string?> StartPlaybackAsync(Guid trackId, List<Track> queue);
     public Task<string?> GetPlaybackAsync();
-    public Task PausePlaybackAsync(string sessiondId, Guid trackId, int? position);
+    public Task PausePlaybackAsync(string sessiondId, Guid trackId, int position, List<Track> queue);
     public Task<List<LyricItem>> GetTrackLyricsAsync(Guid trackId);
     public Task<List<Collection>> GetCollectionsAsync(CollectionType type);
     public Task<List<Album>> GetArtistsAndAlbumsAsync();
@@ -30,8 +30,8 @@ public interface IJellyTuneApiService
     public Task<Playlist> GetPlaylistAsync(Guid playlistId);
     public Task<List<Track>> GetPlaylistTracksAsync(Guid playlistId, CancellationToken cancellationToken = default);
     public string GetAudioStreamUrl(string sessionId, Guid trackId, int? position = null);
-    public Task StopPlaybackAsync(string sessionId, Guid trackId);
-    public Task ResumePlaybackAsync(string sessionId, Guid trackId, int? position);
+    public Task StopPlaybackAsync(string sessionId, Guid trackId, List<Track> queue);
+    public Task ResumePlaybackAsync(string sessionId, Guid trackId, int? position, List<Track>? queue);
     public Task<List<Playlist>> GetPlaylistsAsync(Guid collectionId);
     Uri? GetPrimaryArtUrl(Guid id);
     public Task SeekPlaybackAsync(string sessionId, Guid trackId, int? position);
@@ -40,4 +40,10 @@ public interface IJellyTuneApiService
     public Task<Artist?> GetArtistAsync(Guid artistId);
     public Task<byte[]> DownloadTrackAsync(Guid trackId, CancellationToken cancellationToken = default);
     public Task<Guid?> GetArtistByTrackIdAsync(Guid trackId, CancellationToken cancellationToken = default);
+    public string GetAccessToken();
+    public Task RegisterMediaControlAsync();
+    public Task UnRegisterMediaControlAsync();
+    public Task<bool> IsInActiveCollectionAsync(Guid trackId);
+    public Task<List<Track>> GetTracksAsync(List<Guid> trackIds, CancellationToken cancellationToken);
+    public Task UpdatePlaybackAsync(PlaybackInfo playback, CancellationToken cancellationToken);
 }

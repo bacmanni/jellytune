@@ -9,6 +9,7 @@ public interface IPlayerService
     public event EventHandler<PlayerStateArgs> OnPlayerStateChanged;
     public event EventHandler<PlayerPositionArgs> OnPlayerPositionChanged;
     public event EventHandler<PlayerVolumeArgs> OnPlayerVolumeChanged;
+    public event EventHandler<EventArgs>? OnTracksChanged;
     public void SelectTrack(Guid trackId, int index);
     public bool IsSelectedTrack(Guid? trackId = null);
     public void NetworkAvailabilityChanged(bool isOnline);
@@ -45,4 +46,9 @@ public interface IPlayerService
     public void SetMuted(bool muted);
     public void RemoveTrack(Guid trackId, int index);
     public PlayerState GetTrackState(Guid trackId);
+    public Task AddTracks(List<Guid> trackIds, Guid parentId, CancellationToken cancellationToken);
+    void SelectTrack();
+    long? GetPosition();
+    string? GetSessionId();
+    public Task UpdatePlaybackAsync();
 }

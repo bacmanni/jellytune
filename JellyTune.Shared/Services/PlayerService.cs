@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Timers;
 using JellyTune.Shared.Enums;
@@ -23,6 +24,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
     private readonly IJellyTuneApiService _jellyTuneApiService;
     private readonly IFileService _fileService;
     private readonly IDownloadService _downloadService;
+    private readonly IConfigurationService _configurationService;
     
     private readonly MiniAudioEngine _engine = new();
     private readonly AudioFormat _format = AudioFormat.Dvd;
@@ -31,9 +33,9 @@ public sealed class PlayerService : IPlayerService, IDisposable
     private SoundPlayer? _player;
     private bool _networkDisconnected;
     private CancellationTokenSource? _cancellationTokenSource;
+    private CancellationTokenSource? _updateCts;
     private Timer? _playTimer;
-    private double? _playPosition;
-    
+
     /// <summary>
     /// Id of the tracks source
     /// </summary>
@@ -99,12 +101,18 @@ public sealed class PlayerService : IPlayerService, IDisposable
     /// Called when volume changes
     /// </summary>
     public event EventHandler<PlayerVolumeArgs>? OnPlayerVolumeChanged;
+    
+    /// <summary>
+    /// Tracks are update
+    /// </summary>
+    public event EventHandler<EventArgs>? OnTracksChanged;
 
-    public PlayerService(IJellyTuneApiService jellyTuneApiService, IFileService fileService, IDownloadService downloadService)
+    public PlayerService(IJellyTuneApiService jellyTuneApiService, IFileService fileService, IDownloadService downloadService, IConfigurationService configurationService)
     {
         _jellyTuneApiService = jellyTuneApiService;
         _fileService = fileService;
         _downloadService = downloadService;
+        _configurationService = configurationService;
         
         try
         {
@@ -173,6 +181,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
             foreach (var track in tracks)
                 Tracks.Add(track);
         
+            OnTracksChanged?.Invoke(this, EventArgs.Empty);
             _selectedTrack = null;
 
             PlayerStateChanged(new PlayerStateArgs(PlayerState.LoadedInfo, album, tracks));
@@ -223,7 +232,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
                 }
                 else
                 {
-                    _playSessionId = await _jellyTuneApiService.StartPlaybackAsync(trackId);
+                    _playSessionId = await _jellyTuneApiService.StartPlaybackAsync(trackId, Tracks.ToList());
                 }
             }
 
@@ -241,7 +250,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
                     }
 
                     if (!string.IsNullOrWhiteSpace(_playSessionId))
-                        await _jellyTuneApiService.ResumePlaybackAsync(_playSessionId, trackId, position);
+                        await _jellyTuneApiService.ResumePlaybackAsync(_playSessionId, trackId, position, Tracks.ToList());
 
                     if (!_networkDisconnected)
                     {
@@ -303,6 +312,8 @@ public sealed class PlayerService : IPlayerService, IDisposable
                 _playTimer = new Timer(250);
                 _playTimer.Elapsed += TimerOnElapsed;
                 _playTimer.Start();
+
+                _ = UpdatePlaybackAsync();
             }
         }
         catch (OperationCanceledException)
@@ -310,13 +321,15 @@ public sealed class PlayerService : IPlayerService, IDisposable
             // Playback cancelled. Do cleanup
             _player?.Stop();
             _player?.Dispose();
+            _playTimer?.Close();
+            _playTimer?.Dispose();
             _dataProvider?.Dispose();
         }
     }
 
     private void TimerOnElapsed(object? sender, ElapsedEventArgs e)
     {
-        if (_player != null && _player.State == PlaybackState.Playing)
+        if (_player is { State: PlaybackState.Playing })
         {
             double seconds = _player.Time;
             OnPlayerPositionChanged?.Invoke(this, new PlayerPositionArgs { Position = seconds });
@@ -340,7 +353,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
 
             var trackId = _playingTrack?.Id ?? _selectedTrack?.Id;
             if (endPlayback && !string.IsNullOrWhiteSpace(_playSessionId) && trackId.HasValue)
-                _jellyTuneApiService.StopPlaybackAsync(_playSessionId, trackId.Value);
+                _jellyTuneApiService.StopPlaybackAsync(_playSessionId, trackId.Value, Tracks.ToList());
 
             _player?.Stop();
             
@@ -351,6 +364,8 @@ public sealed class PlayerService : IPlayerService, IDisposable
             _dataProvider?.Dispose();
             _player = null;
             _dataProvider = null;
+            
+            _ = UpdatePlaybackAsync();
         }
 
         _playingTrack = null;
@@ -373,10 +388,10 @@ public sealed class PlayerService : IPlayerService, IDisposable
         
         if (_player != null)
         {
-            var position = _dataProvider != null ? _dataProvider.Position : (int?)null;
+            var position = _dataProvider?.Position ?? 0;
             
             if (!string.IsNullOrWhiteSpace(_playSessionId))
-                _jellyTuneApiService.PausePlaybackAsync(_playSessionId, trackId, position);
+                _jellyTuneApiService.PausePlaybackAsync(_playSessionId, trackId, position, Tracks.ToList());
             
             _player.Pause();
         }
@@ -568,6 +583,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
     {
         Tracks.Clear();
         AddTracks(tracks.Select((t, i) => { t.Index = i + 1; return t; }).ToList(), _parentId);
+        OnTracksChanged?.Invoke(this, EventArgs.Empty);
     }
     
     /// <summary>
@@ -610,6 +626,84 @@ public sealed class PlayerService : IPlayerService, IDisposable
         }
         
         return PlayerState.None;
+    }
+
+    /// <summary>
+    /// Add tracks to playlist
+    /// </summary>
+    /// <param name="trackIds"></param>
+    /// <param name="parentId"></param>
+    /// <param name="cancellationToken"></param>
+    public async Task AddTracks(List<Guid> trackIds, Guid parentId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var tracks = await _jellyTuneApiService.GetTracksAsync(trackIds, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            
+            Tracks.Clear();
+            foreach (var track in tracks)
+            {
+                var newTrack = track.ShallowCopy();
+                newTrack.Index = Tracks.Count;
+                Tracks.Add(newTrack);
+            }
+            
+            OnTracksChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer OpenAlbum call cancelled this one.
+        }
+    }
+
+    /// <summary>
+    /// Select first track in Tracks
+    /// </summary>
+    public void SelectTrack()
+    {
+        var selected = Tracks.LastOrDefault();
+        if (selected != null)
+            SelectTrack(selected.Id, selected.Index);
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public long? GetPosition()
+    {
+        return _dataProvider?.Position;
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    public string? GetSessionId()
+    {
+        return _playSessionId;
+    }
+
+    public async Task UpdatePlaybackAsync()
+    {
+        _updateCts?.Cancel();
+        _updateCts?.Dispose();
+        
+        _updateCts = new CancellationTokenSource();
+        var token = _updateCts.Token;
+
+        var playback = new PlaybackInfo()
+        {
+            IsMuted = IsMuted(),
+            IsPaused = IsPaused(),
+            Position = _dataProvider?.Position ?? 0,
+            SessionId = GetSessionId(),
+            TrackId = _selectedTrack?.Id,
+            TrackIds = [.. Tracks.Select(t => t.Id)],
+        };
+        
+        await _jellyTuneApiService.UpdatePlaybackAsync(playback, token);
     }
 
     /// <summary>
@@ -767,7 +861,7 @@ public sealed class PlayerService : IPlayerService, IDisposable
     /// <returns></returns>
     public List<Track> GetTracks()
     {
-        return Tracks.ToList();
+        return [.. Tracks];
     }
 
     /// <summary>

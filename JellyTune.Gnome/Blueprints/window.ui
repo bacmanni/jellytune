@@ -61,7 +61,9 @@
                     </object>
                   </child>
                   <child>
-                    <object class="AdwNavigationView" id="_rootView">
+                    <object class="AdwToastOverlay" id="_remoteControlOverlay">
+                      <child>
+                        <object class="AdwNavigationView" id="_rootView">
                       <property name="visible">false</property>
                       <child>
                         <object class="AdwNavigationPage" id="_mainView">
@@ -302,6 +304,8 @@
                             </object>
                           </property>
                         </object>
+                      </child>
+                    </object>
                       </child>
                     </object>
                   </child>
