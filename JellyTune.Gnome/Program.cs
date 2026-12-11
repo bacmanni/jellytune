@@ -204,6 +204,7 @@ class Program
             _mainWindowController.UpdateWindowSize(screenSize.Item1, screenSize.Item2);
         }
 
+        _mainWindowController.JellyTuneApiService.LogoutAsync();
         _mainWindow?.Dispose();
         _mainWindowController.Dispose();
 

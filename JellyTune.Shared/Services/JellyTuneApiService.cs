@@ -4,6 +4,7 @@ using Jellyfin.Sdk.Generated.Models;
 using JellyTune.Shared.Enums;
 using JellyTune.Shared.Models;
 using CollectionType = JellyTune.Shared.Enums.CollectionType;
+using PlayCommand = Jellyfin.Sdk.Generated.Sessions.Item.Playing.PlayCommand;
 
 namespace JellyTune.Shared.Services;
 
@@ -18,7 +19,8 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     private Guid? _collectionId;
     private string? _sessionId;
     private Guid? _userId;
-
+    private readonly bool _canSeek = true;
+    
     public JellyTuneApiService(IConfigurationService configurationService, JellyfinSdkSettings sdkClientSettings, JellyfinApiClient jellyfinApiClient)
     {
         _configurationService = configurationService;
@@ -718,7 +720,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// Get playback session id
     /// </summary>
     /// <returns></returns>
-    public async Task<string?> GetPlaybackAsync()
+    public async Task<string?> GetPlaySessionAsync()
     {
         var deviceId = _configurationService.Get().DeviceId;
         var result = await _jellyfinApiClient.Sessions.GetAsync(configuration =>
@@ -735,7 +737,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// </summary>
     /// <param name="trackId"></param>
     /// <param name="queue"></param>
-    public async Task<string?> StartPlaybackAsync(Guid trackId, List<Track> queue)
+    public async Task<string?> StartPlaySessionAsync(Guid trackId, List<Track> queue)
     {
         var body1 = new PlaybackInfoDto
         {
@@ -750,21 +752,15 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
         if (result == null)
             throw new Exception("Could not get PlaySessionId");
         
-        var body2 = new PlaybackStartInfo()
+        await _jellyfinApiClient.Sessions[result.PlaySessionId].Playing.PostAsync(request =>
         {
-            ItemId = trackId,
-            PlayMethod = PlaybackStartInfo_PlayMethod.Transcode,
-            PositionTicks = 0,
-            CanSeek = false,
-            SessionId = _sessionId,
-            PlaySessionId = result.PlaySessionId,
-            NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
-        };
-
-        await _jellyfinApiClient.Sessions.Playing.PostAsync(body2).ConfigureAwait(true);
+            request.QueryParameters.PlayCommand = PlayCommand.PlayNow;
+            request.QueryParameters.ItemIds = [.. queue.Select(q => q.Id).ToArray()];
+        });
+        
         return result.PlaySessionId;
     }
-
+    
     /// <summary>
     /// Send server information about pausing playback 
     /// </summary>
@@ -772,23 +768,22 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <param name="trackId"></param>
     /// <param name="position"></param>
     /// <param name="queue"></param>
-    public async Task PausePlaybackAsync(string sessiondId, Guid trackId, int position, List<Track> queue)
+    public async Task PausePlaybackAsync(string sessiondId, Guid trackId, long position, List<Track> queue)
     {
         long? ticks = TimeSpan.FromMilliseconds(position).Ticks;
 
-        var body = new PlaybackStartInfo
+        var body = new PlaybackProgressInfo()
         {
             ItemId = trackId,
-            PlayMethod = PlaybackStartInfo_PlayMethod.Transcode,
             IsPaused = true,
             PositionTicks = ticks,
-            CanSeek = false,
+            CanSeek = _canSeek,
             PlaySessionId = sessiondId,
             SessionId = _sessionId,
             NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
         };
         
-        await _jellyfinApiClient.Sessions.Playing.PostAsync(body).ConfigureAwait(true);
+        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -798,23 +793,22 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <param name="trackId"></param>
     /// <param name="position"></param>
     /// <param name="queue"></param>
-    public async Task ResumePlaybackAsync(string sessionId, Guid trackId, int? position, List<Track>? queue)
+    public async Task ResumePlaybackAsync(string sessionId, Guid trackId, int position, List<Track>? queue)
     {
-        long? ticks = position.HasValue ? TimeSpan.FromMilliseconds(position.Value).Ticks : null;
-        
-        var body = new PlaybackStartInfo
+        long? ticks = TimeSpan.FromMilliseconds(position).Ticks;
+
+        var body = new PlaybackProgressInfo()
         {
             ItemId = trackId,
-            NowPlayingQueue = queue?.Select(q => new QueueItem() { Id =  q.Id }).ToList(),
-            PlayMethod = PlaybackStartInfo_PlayMethod.DirectPlay,
-            IsPaused = false,
+            IsPaused = true,
             PositionTicks = ticks,
-            CanSeek = false,
+            CanSeek = _canSeek,
             PlaySessionId = sessionId,
             SessionId = _sessionId,
+            NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
         };
-
-        await _jellyfinApiClient.Sessions.Playing.PostAsync(body).ConfigureAwait(false);
+        
+        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body).ConfigureAwait(true);
     }
 
     /// <summary>
@@ -873,26 +867,6 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
             });
         
         return _jellyfinApiClient.BuildUri(information);
-    }
-
-    public async Task SeekPlaybackAsync(string sessionId, Guid trackId, int? position)
-    {
-        var body = new GeneralCommand
-        {
-            Name = GeneralCommand_Name.Play,
-            ControllingUserId = _userId,
-            Arguments = new GeneralCommand_Arguments
-            {
-                AdditionalData =  new Dictionary<string, object>
-                {
-                    { "ItemIds", new[] { trackId } },
-                    { "PlayCommand", "PlayNow" },
-                    { "StartPositionTicks", position ?? 0 }   
-                }
-            }
-        };
-
-        await _jellyfinApiClient.Sessions[sessionId].Command.PostAsync(body).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1121,15 +1095,24 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
             NowPlayingQueue = [.. playback.TrackIds.Select(id => new QueueItem() { Id = id })],
             IsMuted = playback.IsMuted,
             IsPaused = playback.IsPaused,
-            CanSeek = false,
+            CanSeek = _canSeek,
+            PlaySessionId = playback.PlaySessionId,
             SessionId = _sessionId,
-            PlaySessionId = playback.SessionId,
             PositionTicks = playback.Position,
-            RepeatMode = PlaybackProgressInfo_RepeatMode.RepeatNone,
-            PlayMethod = PlaybackProgressInfo_PlayMethod.DirectPlay
         };
+
+        var tesrt = TimeSpan.FromTicks(playback.Position.Value);
         
-        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body, cancellationToken: cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Logout session
+    /// </summary>
+    /// <returns></returns>
+    public async Task LogoutAsync()
+    {
+        await _jellyfinApiClient.Sessions.Logout.PostAsync();
     }
 
     /// <summary>
@@ -1143,12 +1126,12 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
         var body = new PlaybackStopInfo
         {
             ItemId = trackId,
-            PlaySessionId = sessionId,
             SessionId = _sessionId,
+            PlaySessionId = sessionId,
             Failed = false,
             NowPlayingQueue = [.. queue.Select(q => new QueueItem() {  Id = q.Id })],
         };
         
-        await _jellyfinApiClient.Sessions.Playing.Stopped.PostAsync(body).ConfigureAwait(false);
+        await _jellyfinApiClient.Sessions.Playing.Stopped.PostAsync(body).ConfigureAwait(true);
     }
 }

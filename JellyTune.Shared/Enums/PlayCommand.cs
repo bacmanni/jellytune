@@ -7,5 +7,4 @@ public enum PlayCommand
     PlayLast,
     PlayInstantMix,
     PlayShuffle,
-    PlayPause
 }

@@ -48,7 +48,7 @@ public interface IPlayerService
     public PlayerState GetTrackState(Guid trackId);
     public Task AddTracks(List<Guid> trackIds, Guid parentId, CancellationToken cancellationToken);
     void SelectTrack();
-    long? GetPosition();
-    string? GetSessionId();
-    public Task UpdatePlaybackAsync();
+    public Task UpdatePlayStateAsync();
+    public Task AppendTracksAsync(List<Guid> trackIds);
+    public Task InsertTracksAsync(List<Guid> trackIds);
 }

@@ -99,7 +99,7 @@ public class PlayerServiceTests
         _mockJellyTuneApiService.Setup(repo => repo.GetAudioStreamUrl(_sessionId, _trackId1, null)).Returns("http://test");
         _mockJellyTuneApiService.Setup(repo => repo.GetAudioStreamUrl(_sessionId, _trackId2, null)).Returns("http://test");
         _mockJellyTuneApiService.Setup(repo => repo.GetAudioStreamUrl(_sessionId, _trackId3, null)).Returns("http://test");
-        _mockJellyTuneApiService.Setup(repo => repo.StartPlaybackAsync(_trackId1, It.IsAny<List<Track>>())).ReturnsAsync(_sessionId);
+        _mockJellyTuneApiService.Setup(repo => repo.StartPlaySessionAsync(_trackId1, It.IsAny<List<Track>>())).ReturnsAsync(_sessionId);
     }
 
     [Fact]
