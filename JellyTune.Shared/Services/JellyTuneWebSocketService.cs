@@ -6,6 +6,7 @@ using JellyTune.Shared.Enums;
 using JellyTune.Shared.Events;
 using JellyTune.Shared.Models;
 using JellyTune.Shared.Models.WebSocket;
+using GeneralCommand = JellyTune.Shared.Enums.GeneralCommand;
 using PlayMessage = JellyTune.Shared.Models.WebSocket.PlayMessage;
 using WebSocketMessageType = System.Net.WebSockets.WebSocketMessageType;
 
@@ -161,12 +162,17 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         if (typeValue is "PlayPause" or "Play" or "Pause")
         {
             var playback = data.Deserialize<PlayMessage>(_jsonOptions);
-            _ = PlayOrPauseAsync(playback);
+            _ = HandlePlayOrPauseAsync(playback);
         }
         else if (typeValue is "Playstate")
         {
             var playstate = data.Deserialize<PlayStateMessage>(_jsonOptions);
-            _ = UpdatePlaystateAsync(playstate);
+            _ = HandlePlaystateAsync(playstate);
+        }
+        else if (typeValue is "GeneralCommand")
+        {
+            var command = data.Deserialize<PlayCommandMessage>(_jsonOptions);
+            _ = HandleGeneralCommand(command);
         }
     }
     
@@ -205,7 +211,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         await _socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
     }
 
-    private async Task UpdatePlaystateAsync(PlayStateMessage? playstate)
+    private async Task HandlePlaystateAsync(PlayStateMessage? playstate)
     {
         if (playstate == null) return;
 
@@ -224,7 +230,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
                 await PlayOrPauseAsync();
                 break;
             case PlayStateCommand.Seek:
-                Seek(playstate.SeekPositionTicks);
+                Seek(TimeSpan.FromTicks(playstate.SeekPositionTicks));
                 break;
             case PlayStateCommand.Stop:
                 StopPlaying();
@@ -232,9 +238,42 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
             case PlayStateCommand.Unpause:
                 await UnPausePlayingAsync();
                 break;
+            case PlayStateCommand.Rewind:
+                Seek(TimeSpan.FromSeconds(-30));
+                break;
+            case PlayStateCommand.FastForward:
+                Seek(TimeSpan.FromSeconds(30));
+                break;
         }
     }
 
+    private async Task HandleGeneralCommand(PlayCommandMessage? command)
+    {
+        switch (command?.Name)
+        {
+            case GeneralCommand.Mute:
+                _playerService.SetMuted(true);
+                break;
+            case GeneralCommand.Unmute:
+                _playerService.SetMuted(false);
+                break;
+            case GeneralCommand.ToggleMute:
+                _playerService.SetMuted(!_playerService.IsMuted());
+                break;
+            case GeneralCommand.VolumeDown:
+                _playerService.DecreaseVolumePercent();
+                break;
+            case GeneralCommand.VolumeUp:
+                _playerService.IncreaseVolumePercent();
+                break;
+            case GeneralCommand.SetVolume:
+                command.Arguments.TryGetValue("Volume", out var volume);
+                int.TryParse(volume?.ToString(), out var volumeInt);
+                _playerService.SetVolumePercent(volumeInt);
+                break;
+        }
+    }
+    
     private async Task<bool> IsValidCollectionAsync(List<Guid> playbackItemIds)
     {
         var validCollection = await _jellyTuneApiService.IsInActiveCollectionAsync(playbackItemIds.FirstOrDefault());
@@ -253,12 +292,10 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         _playerService.StopTrack();
     }
     
-    private void Seek(long positionTicks)
+    private void Seek(TimeSpan time)
     {
         OnActionReceived?.Invoke(this, new WebSocketEventArgs() { Message = "Seeking" });
-        var time = TimeSpan.FromTicks(positionTicks);
         _playerService.SeekTrack(time.TotalSeconds);
-        _playerService.UpdatePlayStateAsync();
     }
     
     private async Task PlayOrPauseAsync()
@@ -266,12 +303,10 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         if (_playerService.IsPlaying())
         {
             _playerService.PauseTrack();
-            _ = _playerService.UpdatePlayStateAsync();
         }
         else
         {
             await _playerService.StartTrackAsync();
-            _ = _playerService.UpdatePlayStateAsync();
         }
     }
     
@@ -279,7 +314,6 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
     {
         OnActionReceived?.Invoke(this, new WebSocketEventArgs() { Message = "Start playing" });
         await _playerService.StartTrackAsync();
-        _ = _playerService.UpdatePlayStateAsync();
     }
     
     private async Task UnPausePlayingAsync()
@@ -287,8 +321,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         OnActionReceived?.Invoke(this, new WebSocketEventArgs() { Message = "Pause playing" });
         if (_playerService.IsPaused())
         {
-            await _playerService.StartTrackAsync();
-            _ = _playerService.UpdatePlayStateAsync();
+            _playerService.ResumeTrackAsync();
         }
     }
     
@@ -300,7 +333,6 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
             _playerService.PauseTrack();
             _playerService.UpdatePlayStateAsync();
         }
-            
     }
     
     private async Task NextTrackAsync()
@@ -337,7 +369,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         _ = _playerService.UpdatePlayStateAsync();
     }
     
-    private async Task PlayOrPauseAsync(PlayMessage? playback)
+    private async Task HandlePlayOrPauseAsync(PlayMessage? playback)
     {
         if (playback == null) return;
         

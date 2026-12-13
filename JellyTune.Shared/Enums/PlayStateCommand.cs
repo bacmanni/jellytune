@@ -8,5 +8,7 @@ public enum PlayStateCommand
     Pause,
     Unpause,
     NextTrack,
-    PreviousTrack
+    PreviousTrack,
+    FastForward,
+    Rewind
 }

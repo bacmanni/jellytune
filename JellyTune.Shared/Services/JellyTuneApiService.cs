@@ -15,7 +15,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     private readonly JellyfinApiClient _jellyfinApiClient;
 
     private readonly int _searchCount = 30;
-    private GeneralCommandType[] _commandTypes = [GeneralCommandType.Play, GeneralCommandType.PlayState ];
+    private GeneralCommandType[] _commandTypes = [GeneralCommandType.Play, GeneralCommandType.PlayState, GeneralCommandType.Unmute, GeneralCommandType.Mute, GeneralCommandType.VolumeDown, GeneralCommandType.VolumeUp, GeneralCommandType.SetVolume ];
     private Guid? _collectionId;
     private string? _sessionId;
     private Guid? _userId;
@@ -164,7 +164,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <returns></returns>
     public async Task RequestLibraryRescanAsync()
     {
-        await _jellyfinApiClient.Library.Refresh.PostAsync(configuration => { });
+        await _jellyfinApiClient.Library.Refresh.PostAsync();
     }
 
     /// <summary>
@@ -762,56 +762,6 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     }
     
     /// <summary>
-    /// Send server information about pausing playback 
-    /// </summary>
-    /// <param name="sessiondId"></param>
-    /// <param name="trackId"></param>
-    /// <param name="position"></param>
-    /// <param name="queue"></param>
-    public async Task PausePlaybackAsync(string sessiondId, Guid trackId, long position, List<Track> queue)
-    {
-        long? ticks = TimeSpan.FromMilliseconds(position).Ticks;
-
-        var body = new PlaybackProgressInfo()
-        {
-            ItemId = trackId,
-            IsPaused = true,
-            PositionTicks = ticks,
-            CanSeek = _canSeek,
-            PlaySessionId = sessiondId,
-            SessionId = _sessionId,
-            NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
-        };
-        
-        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body).ConfigureAwait(true);
-    }
-
-    /// <summary>
-    /// Send server information about resuming playback 
-    /// </summary>
-    /// <param name="sessionId"></param>
-    /// <param name="trackId"></param>
-    /// <param name="position"></param>
-    /// <param name="queue"></param>
-    public async Task ResumePlaybackAsync(string sessionId, Guid trackId, int position, List<Track>? queue)
-    {
-        long? ticks = TimeSpan.FromMilliseconds(position).Ticks;
-
-        var body = new PlaybackProgressInfo()
-        {
-            ItemId = trackId,
-            IsPaused = true,
-            PositionTicks = ticks,
-            CanSeek = _canSeek,
-            PlaySessionId = sessionId,
-            SessionId = _sessionId,
-            NowPlayingQueue = [.. queue.Select(q => new QueueItem() { Id = q.Id })]
-        };
-        
-        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body).ConfigureAwait(true);
-    }
-
-    /// <summary>
     /// Get available playlists
     /// </summary>
     /// <param name="collectionId"></param>
@@ -1087,7 +1037,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     /// <param name="playback"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public async Task UpdatePlaybackAsync(PlaybackInfo playback, CancellationToken cancellationToken)
+    public async Task UpdatePlaybackProgressAsync(PlaybackInfo playback, CancellationToken cancellationToken)
     {
         var body = new PlaybackProgressInfo()
         {
@@ -1099,11 +1049,10 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
             PlaySessionId = playback.PlaySessionId,
             SessionId = _sessionId,
             PositionTicks = playback.Position,
+            VolumeLevel = playback.Volume
         };
 
-        var tesrt = TimeSpan.FromTicks(playback.Position.Value);
-        
-        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body, cancellationToken: cancellationToken).ConfigureAwait(true);
+        await _jellyfinApiClient.Sessions.Playing.Progress.PostAsync(body, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -1131,7 +1080,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
             Failed = false,
             NowPlayingQueue = [.. queue.Select(q => new QueueItem() {  Id = q.Id })],
         };
-        
+
         await _jellyfinApiClient.Sessions.Playing.Stopped.PostAsync(body).ConfigureAwait(true);
     }
 }

@@ -40,8 +40,10 @@ public interface IPlayerService
     public PlayerState GetPlaybackState();
     public double GetVolume();
     public int GetVolumePercent();
+    public void SetVolumePercent(int? percent);
     public void SetVolume(double volume);
-    public void SetVolumePercent(double volume);
+    public void IncreaseVolumePercent();
+    public void DecreaseVolumePercent();
     public bool IsMuted();
     public void SetMuted(bool muted);
     public void RemoveTrack(Guid trackId, int index);
@@ -51,4 +53,5 @@ public interface IPlayerService
     public Task UpdatePlayStateAsync();
     public Task AppendTracksAsync(List<Guid> trackIds);
     public Task InsertTracksAsync(List<Guid> trackIds);
+    public void ResumeTrackAsync();
 }

@@ -13,7 +13,6 @@ public interface IJellyTuneApiService
     public Task RequestLibraryRescanAsync();
     public Task<string?> StartPlaySessionAsync(Guid trackId, List<Track> queue);
     public Task<string?> GetPlaySessionAsync();
-    public Task PausePlaybackAsync(string sessiondId, Guid trackId, long position, List<Track> queue);
     public Task<List<LyricItem>> GetTrackLyricsAsync(Guid trackId);
     public Task<List<Collection>> GetCollectionsAsync(CollectionType type);
     public Task<List<Album>> GetArtistsAndAlbumsAsync();
@@ -31,7 +30,6 @@ public interface IJellyTuneApiService
     public Task<List<Track>> GetPlaylistTracksAsync(Guid playlistId, CancellationToken cancellationToken = default);
     public string GetAudioStreamUrl(string sessionId, Guid trackId, int? position = null);
     public Task StopPlaybackAsync(string sessionId, Guid trackId, List<Track> queue);
-    public Task ResumePlaybackAsync(string sessionId, Guid trackId, int position, List<Track>? queue);
     public Task<List<Playlist>> GetPlaylistsAsync(Guid collectionId);
     public Uri? GetPrimaryArtUrl(Guid id);
     public Task<List<Album>> GetArtistAlbumsAsync(Guid artistId, Guid?[]? excludeAbumIds,
@@ -44,6 +42,6 @@ public interface IJellyTuneApiService
     public Task UnRegisterMediaControlAsync();
     public Task<bool> IsInActiveCollectionAsync(Guid trackId);
     public Task<List<Track>> GetTracksAsync(List<Guid> trackIds, CancellationToken cancellationToken);
-    public Task UpdatePlaybackAsync(PlaybackInfo playback, CancellationToken cancellationToken);
+    public Task UpdatePlaybackProgressAsync(PlaybackInfo playback, CancellationToken cancellationToken);
     public Task LogoutAsync();
 }

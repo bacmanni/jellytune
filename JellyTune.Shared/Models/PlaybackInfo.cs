@@ -8,4 +8,5 @@ public class PlaybackInfo
     public Guid? TrackId { get; set; }
     public string? PlaySessionId { get; set; }
     public long? Position { get; set; }
+    public int? Volume { get; set; }
 }
