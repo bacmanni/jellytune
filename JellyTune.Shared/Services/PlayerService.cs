@@ -83,6 +83,11 @@ public sealed class PlayerService : IPlayerService, IDisposable
     private string? _playSessionId;
 
     /// <summary>
+    /// This should be set to true when websocket is connected
+    /// </summary>
+    private bool _isWebSocketConnected {  get; set; }
+    
+    /// <summary>
     /// Event for all playing related changes
     /// </summary>
     public event EventHandler<PlayerStateArgs>? OnPlayerStateChanged;
@@ -532,7 +537,9 @@ public sealed class PlayerService : IPlayerService, IDisposable
 
         _player.Volume = (float)volume;
         OnPlayerVolumeChanged?.Invoke(this, new PlayerVolumeArgs { Volume = _player.Volume, IsMuted = _player.Mute });
-        _ = UpdatePlayStateAsync();
+        
+        if (_isWebSocketConnected)
+            _ = UpdatePlayStateAsync();
     }
 
     /// <summary>
@@ -701,15 +708,6 @@ public sealed class PlayerService : IPlayerService, IDisposable
     }
 
     /// <summary>
-    /// Get position in seconds
-    /// </summary>
-    /// <returns></returns>
-    public long? GetPositionSeconds()
-    {
-        return (long?)_player?.Time ?? 0;;
-    }
-
-    /// <summary>
     /// Call playback update
     /// </summary>
     public async Task UpdatePlayStateAsync()
@@ -776,6 +774,15 @@ public sealed class PlayerService : IPlayerService, IDisposable
     }
 
     /// <summary>
+    /// Set web socket state
+    /// </summary>
+    /// <param name="isConnected"></param>
+    public void SetWebSocketStatus(bool isConnected)
+    {
+        _isWebSocketConnected = isConnected;
+    }
+
+    /// <summary>
     /// Pause playing track
     /// </summary>
     public void PauseTrack()
@@ -795,7 +802,9 @@ public sealed class PlayerService : IPlayerService, IDisposable
     {
         _player?.Seek(TimeSpan.FromSeconds(seconds));
         OnPlayerPositionChanged?.Invoke(this, new PlayerPositionArgs { Position = seconds });
-        _ = UpdatePlayStateAsync();
+        
+        if (_isWebSocketConnected)
+            _ = UpdatePlayStateAsync();
     }
 
     /// <summary>

@@ -28,7 +28,7 @@ public class PlayerServiceTests
         _mockFileService = new Mock<IFileService>();
         _mockDownloadService = new Mock<IDownloadService>();
         _mockConfigurationService = new Mock<IConfigurationService>();
-        
+    
         _playerService = new PlayerService(_mockJellyTuneApiService.Object, _mockFileService.Object, _mockDownloadService.Object, _mockConfigurationService.Object);
         
         _almumId1 = Guid.NewGuid();

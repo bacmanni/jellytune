@@ -54,4 +54,5 @@ public interface IPlayerService
     public Task AppendTracksAsync(List<Guid> trackIds);
     public Task InsertTracksAsync(List<Guid> trackIds);
     public void ResumeTrackAsync();
+    public void SetWebSocketStatus(bool isConnected);
 }

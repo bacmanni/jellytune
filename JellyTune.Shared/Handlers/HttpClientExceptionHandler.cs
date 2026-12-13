@@ -36,7 +36,7 @@ public class HttpClientExceptionHandler : DelegatingHandler
                         return response;
                     
                     Console.WriteLine($"Request failed with status code {response.StatusCode}");
-                    await Task.Delay(500, cancellationToken);
+                    await Task.Delay(2000, cancellationToken);
                     tries++;
                     continue;
                 }

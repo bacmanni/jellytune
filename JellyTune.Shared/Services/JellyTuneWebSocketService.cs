@@ -84,6 +84,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         {
             await _socket.ConnectAsync(builder.Uri, _connectCts.Token);
             await _jellyTuneApiService.RegisterMediaControlAsync();
+            _playerService.SetWebSocketStatus(true);
         }
         catch (Exception e)
         {
@@ -456,6 +457,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
 
         _connectCts.Dispose();
         _connectCts = null;
+        _playerService.SetWebSocketStatus(false);
     }
 
     public async ValueTask DisposeAsync()
