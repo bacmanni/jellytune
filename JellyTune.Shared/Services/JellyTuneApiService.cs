@@ -1065,6 +1065,28 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     }
 
     /// <summary>
+    /// Check rescan status
+    /// </summary>
+    /// <param name="rescanCtsToken"></param>
+    /// <returns></returns>
+    public async Task<RescanInfo> CheckLibraryRescanStatus(CancellationToken rescanCtsToken)
+    {
+        var result = new RescanInfo();
+        var tasks = await _jellyfinApiClient.ScheduledTasks.GetAsync(cancellationToken: rescanCtsToken);
+
+        if (tasks == null)
+            return result;
+        
+        var scanTask = tasks.FirstOrDefault(t => t.Key == "RefreshLibrary");
+        if (scanTask == null) return result;
+        
+        result.IsRunning = scanTask.State == TaskInfo_State.Running;
+        result.Progress = scanTask.CurrentProgressPercentage;
+        result.LastResult = scanTask.LastExecutionResult?.ErrorMessage;
+        return result;
+    }
+
+    /// <summary>
     /// Send server information about stopping playback
     /// </summary>
     /// <param name="sessionId"></param>

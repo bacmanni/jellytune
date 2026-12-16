@@ -7,6 +7,7 @@ using JellyTune.Shared.Events;
 using JellyTune.Shared.Services;
 using AlertDialog = Adw.AlertDialog;
 using Dialog = Adw.Dialog;
+using Spinner = Adw.Spinner;
 
 namespace JellyTune.Gnome.Views;
 
@@ -39,6 +40,11 @@ public partial class PreferencesView
     [Connect] private ActionRow _downloadedTracks;
     [Connect] private Button _downloadedTracksView;
     [Connect] private Button _downloadedTracksDelete;
+    [Connect] private ActionRow _requestRescan;
+    [Connect] private Button _requestRescanButton;
+    [Connect] private Stack _requestRescanStack;
+    [Connect] private Label _requestRescanLabel;
+    [Connect] private Spinner _requestRescanSpinner;
     
     private void CloseAttempt(Dialog sender, EventArgs args)
     {
@@ -95,6 +101,7 @@ public partial class PreferencesView
     
     private void InitializeController()
     {
+        _controller.OnRescanUpdated += ControllerOnRescanUpdated;
         _accountController = new AccountController(_controller.ConfigurationService, _controller.JellyTuneApiService);
         _accountView =  AccountView.NewWithValues(_accountController, true);
         _preferencesPage1.Insert(_accountView, 0);
@@ -130,9 +137,31 @@ public partial class PreferencesView
             _downloadedTracksView.SetSensitive(false);
             _downloadedTracksDelete.SetSensitive(false);
         }
-            
+
+        _requestRescanButton.OnClicked += RequestRescanRequestOnClicked;
+        
         _controller.DownloadService.OnDownloadProgressChanged += DownloadServiceOnDownloadProgressChanged;
         OnCloseAttempt += CloseAttempt;
+    }
+
+    private void ControllerOnRescanUpdated(object? sender, RescanArgs e)
+    {
+        if (e.Info?.IsRunning == false)
+        {
+            _requestRescanButton.SetSensitive(true);
+            _requestRescanStack.SetVisibleChild(_requestRescanLabel);
+        }
+        else
+        {
+            _requestRescan.SetSubtitle($"Scanning: {e.Info?.Progress:F0}%");
+        }
+    }
+
+    private void RequestRescanRequestOnClicked(Button sender, EventArgs args)
+    {
+        sender.SetSensitive(false);
+        _requestRescanStack.SetVisibleChild(_requestRescanSpinner);
+        _controller.RequestRescan();
     }
 
     private void DownloadsViewOnClosed(Dialog sender, EventArgs args)

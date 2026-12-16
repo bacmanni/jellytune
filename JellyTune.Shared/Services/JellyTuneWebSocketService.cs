@@ -272,6 +272,10 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
                 int.TryParse(volume?.ToString(), out var volumeInt);
                 _playerService.SetVolumePercent(volumeInt);
                 break;
+            case GeneralCommand.SetShuffleQueue:
+                command.Arguments.TryGetValue("ShuffleMode", out var mode);
+                _playerService.SetShuffleMode(mode?.ToString() == "Shuffle");
+                break;
         }
     }
     

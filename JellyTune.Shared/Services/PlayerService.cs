@@ -15,7 +15,8 @@ using Timer = System.Timers.Timer;
 
 namespace JellyTune.Shared.Services;
 
-public sealed class PlayerService : IPlayerService, IDisposable
+public sealed class PlayerService : IPlayerService,
+    IDisposable
 {
     private readonly IJellyTuneApiService _jellyTuneApiService;
     private readonly IFileService _fileService;
@@ -783,6 +784,18 @@ public sealed class PlayerService : IPlayerService, IDisposable
     }
 
     /// <summary>
+    /// Set shuffle mode (Sorted/Shuffle)
+    /// </summary>
+    /// <param name="shuffle"></param>
+    public void SetShuffleMode(bool shuffle)
+    {
+        if (shuffle)
+            ShuffleTracks();
+        else
+            SortTracks();
+    }
+
+    /// <summary>
     /// Pause playing track
     /// </summary>
     public void PauseTrack()
@@ -829,6 +842,16 @@ public sealed class PlayerService : IPlayerService, IDisposable
         UpdateIndex(tracks);
     }
 
+    /// <summary>
+    /// Sort tracks in queue by number
+    /// </summary>
+    public void SortTracks()
+    {
+        var tracks = Tracks.ToArray();
+        var ordered = tracks.OrderBy(t => t.Number).ToArray();
+        UpdateIndex(ordered);
+    }
+    
     /// <summary>
     /// Check if playlist contains tracks
     /// </summary>

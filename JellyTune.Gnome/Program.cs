@@ -37,11 +37,11 @@ class Program
         Developer = "Joni Bäckström",
         Email = "joni.j.backstrom@gmail.com",
         Name = "JellyTune",
-        Version = "1.2.5",
+        Version = "1.2.6",
         Website = "https://github.com/bacmanni/jellytune",
         IssueUrl = "https://github.com/bacmanni/jellytune/issues",
         Icon = "jellytune-icon",
-        JellyFinVersion = "10.11",
+        JellyFinVersion = "12.x",
         Artists = [ "Ruut Kiiskilä" ],
         Developers = [ "Joni Bäckström" ]
     };

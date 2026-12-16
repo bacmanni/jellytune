@@ -50,9 +50,11 @@ public interface IPlayerService
     public PlayerState GetTrackState(Guid trackId);
     public Task AddTracks(List<Guid> trackIds, Guid parentId, CancellationToken cancellationToken);
     void SelectTrack();
+    public void SortTracks();
     public Task UpdatePlayStateAsync();
     public Task AppendTracksAsync(List<Guid> trackIds);
     public Task InsertTracksAsync(List<Guid> trackIds);
     public void ResumeTrackAsync();
     public void SetWebSocketStatus(bool isConnected);
+    public void SetShuffleMode(bool shuffle);
 }

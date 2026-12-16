@@ -97,6 +97,31 @@
                                 </child>
                             </object>
                         </child>
+                        <child>
+                            <object class="AdwActionRow" id="_requestRescan">
+                                <property name="title">Request rescan on libraries</property>
+                                <child type="suffix">
+                                    <object class="GtkButton" id="_requestRescanButton">
+                                        <property name="valign">center</property>
+                                        <child>
+                                            <object class="GtkStack" id="_requestRescanStack">
+                                                <property name="transition-type">crossfade</property>
+                                                <property name="transition-duration">250</property>
+                                                <child>
+                                                    <object class="GtkLabel" id="_requestRescanLabel">
+                                                        <property name="label">Request</property>
+                                                    </object>
+                                                </child>
+                                                <child>
+                                                    <object class="AdwSpinner" id="_requestRescanSpinner">
+                                                    </object>
+                                                </child>
+                                            </object>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
                     </object>
                 </child>
             </object>

@@ -44,4 +44,5 @@ public interface IJellyTuneApiService
     public Task<List<Track>> GetTracksAsync(List<Guid> trackIds, CancellationToken cancellationToken);
     public Task UpdatePlaybackProgressAsync(PlaybackInfo playback, CancellationToken cancellationToken);
     public Task LogoutAsync();
+    public Task<RescanInfo> CheckLibraryRescanStatus(CancellationToken rescanCtsToken);
 }
