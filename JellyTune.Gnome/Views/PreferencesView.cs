@@ -4,6 +4,7 @@ using Gtk;
 using JellyTune.Shared.Controls;
 using JellyTune.Shared.Enums;
 using JellyTune.Shared.Events;
+using JellyTune.Shared.Models;
 using JellyTune.Shared.Services;
 using AlertDialog = Adw.AlertDialog;
 using Dialog = Adw.Dialog;
@@ -91,10 +92,10 @@ public partial class PreferencesView
         }
     }
 
-    public static PreferencesView NewWithValues(IConfigurationService configurationService, IJellyTuneApiService jellyTuneApiService, IDownloadService downloadService)
+    public static PreferencesView NewWithValues(PreferencesController controller, IConfigurationService configurationService, IJellyTuneApiService jellyTuneApiService, IDownloadService downloadService)
     {
         var obj = NewWithProperties([]);
-        obj._controller = new PreferencesController(configurationService, jellyTuneApiService, downloadService);
+        obj._controller = controller;
         obj.InitializeController();
         return obj;
     }
@@ -110,6 +111,19 @@ public partial class PreferencesView
         _downloadsController = new DownloadsController(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
         _downloadsView = DownloadsView.NewWithValues(_downloadsController);
         _downloadsView.OnClosed += DownloadsViewOnClosed;
+        
+        _downloadedTracksView.OnClicked += DownloadedTracksViewOnClicked;
+        _downloadedTracksDelete.OnClicked += DownloadedTracksDeleteOnClicked;
+        
+        _requestRescanButton.OnClicked += RequestRescanRequestOnClicked;
+        
+        _controller.DownloadService.OnDownloadProgressChanged += DownloadServiceOnDownloadProgressChanged;
+        OnCloseAttempt += CloseAttempt;
+    }
+
+    public void PresentPreferences(Widget parent)
+    {
+        Present(parent);
         
         var configuration =  _controller.ConfigurationService.Get();
         _accountController.OpenConfiguration(configuration, StartupState.Finished);
@@ -127,8 +141,6 @@ public partial class PreferencesView
         _showPlayingAlbum.SetActive(configuration.ShowCurrentAlbum);
         
         CalculateDownloadedTracks();
-        _downloadedTracksView.OnClicked += DownloadedTracksViewOnClicked;
-        _downloadedTracksDelete.OnClicked += DownloadedTracksDeleteOnClicked;
         
         // Download in progress, disable account changes
         if (_controller.DownloadService.IsDownloading())
@@ -137,24 +149,36 @@ public partial class PreferencesView
             _downloadedTracksView.SetSensitive(false);
             _downloadedTracksDelete.SetSensitive(false);
         }
-
-        _requestRescanButton.OnClicked += RequestRescanRequestOnClicked;
         
-        _controller.DownloadService.OnDownloadProgressChanged += DownloadServiceOnDownloadProgressChanged;
-        OnCloseAttempt += CloseAttempt;
+        _ = CheckForRescan();
     }
 
-    private void ControllerOnRescanUpdated(object? sender, RescanArgs e)
+    private async Task CheckForRescan()
     {
-        if (e.Info?.IsRunning == false)
+        var info = await _controller.JellyTuneApiService.CheckLibraryRescanStatus(CancellationToken.None);
+        UpdateRescanActionRow(info);
+    }
+    
+    private void UpdateRescanActionRow(RescanInfo? info)
+    {
+        if (info?.IsRunning == false)
         {
             _requestRescanButton.SetSensitive(true);
             _requestRescanStack.SetVisibleChild(_requestRescanLabel);
+            _requestRescan.SetSubtitle(string.Empty);
         }
         else
         {
-            _requestRescan.SetSubtitle($"Scanning: {e.Info?.Progress:F0}%");
+            if (_requestRescanStack.GetVisibleChild() == _requestRescanLabel)
+                _requestRescanStack.SetVisibleChild(_requestRescanSpinner);
+            
+            _requestRescan.SetSubtitle($"Scanning: {info?.Progress:F0}%");
         }
+    }
+    
+    private void ControllerOnRescanUpdated(object? sender, RescanArgs e)
+    {
+        UpdateRescanActionRow(e.Info);
     }
 
     private void RequestRescanRequestOnClicked(Button sender, EventArgs args)

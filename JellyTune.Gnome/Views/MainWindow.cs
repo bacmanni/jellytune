@@ -62,6 +62,9 @@ public partial class MainWindow
     private PlaylistTracksController _playlistTracksController;
     private PlaylistTracksView _playlistTracksView;
 
+    private PreferencesController _preferencesController;
+    private PreferencesView _preferencesView;
+    
     private int _breakpoint = 500;
     
     private SimpleAction _refreshAction;
@@ -197,6 +200,9 @@ public partial class MainWindow
         _playlistTracksView = PlaylistTracksView.NewWithValues(_playlistTracksController);
         _playlistTracksController.OnPlaylistTracksStateChanged += PlaylistTracksControllerOnPlaylistTracksStateChanged;
 
+        _preferencesController = new PreferencesController(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
+        _preferencesView = PreferencesView.NewWithValues(_preferencesController, _controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
+        
         //Refresh application
         _refreshAction = SimpleAction.New("refresh", null);
         _refreshAction.OnActivate += ActRefreshOnActivate;
@@ -951,9 +957,8 @@ public partial class MainWindow
         _controller.PlayerService.StopTrack();
         _controller.PlayerService.ClearTracks();
         FadeBackgroundTo(null);
-        
-        var preferences = PreferencesView.NewWithValues(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
-        preferences.Present(this);
+
+        _preferencesView.PresentPreferences(this);
     }
     
     private void ActShowSearchBarOnActivate(SimpleAction sender, SimpleAction.ActivateSignalArgs args)

@@ -20,7 +20,7 @@ public class PreferencesController
     
     private CancellationTokenSource? _rescanCts;
     private Timer? _rescanTimer;
-    
+    private readonly int _rescanTime = 5000;
     
     public PreferencesController(IConfigurationService configurationService, IJellyTuneApiService jellyTuneApiService, IDownloadService downloadService)
     {
@@ -35,7 +35,7 @@ public class PreferencesController
         _rescanTimer?.Close();
         _rescanTimer?.Dispose();
 
-        _rescanTimer = new Timer(5000);
+        _rescanTimer = new Timer(_rescanTime);
         _rescanTimer.Elapsed += RescanTimerOnElapsed;
         _rescanTimer.Start();
     }

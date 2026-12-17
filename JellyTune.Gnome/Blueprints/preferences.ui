@@ -102,6 +102,7 @@
                                 <property name="title">Request rescan on libraries</property>
                                 <child type="suffix">
                                     <object class="GtkButton" id="_requestRescanButton">
+                                        <property name="sensitive">false</property>
                                         <property name="valign">center</property>
                                         <child>
                                             <object class="GtkStack" id="_requestRescanStack">

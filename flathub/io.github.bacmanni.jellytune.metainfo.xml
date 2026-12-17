@@ -16,7 +16,7 @@
     <launchable type="desktop-id">io.github.bacmanni.jellytune.desktop</launchable>
 
     <description>
-        <p>Simple audio player for Jellyfin server. That means no massive edit functionality and no video playback. All focus is on audio. Main features include playing audio from single collection/playlist, Mpris, Remote control, ect.</p>
+        <p>Simple audio player for Jellyfin server. That means no massive edit functionality and no video playback. All focus is on audio.</p>
     </description>
 
     <branding>
@@ -69,11 +69,12 @@
     </screenshots>
 
     <releases>
-        <release version="1.2.6" date="2026-11-24"><description><ul>
+        <release version="1.2.6" date="2026-12-20"><description><ul>
 <li>Fixes for play session handling</li>
 <li>Support for remote play</li>
 <li>Better handling of tracks on device</li>
 <li>Allow application to run on background</li>
+<li>Request library rescan</li>
 <li>Visual fixes</li>
 </ul></description></release>
     <release version="1.2.5" date="2026-11-24"><description><ul>

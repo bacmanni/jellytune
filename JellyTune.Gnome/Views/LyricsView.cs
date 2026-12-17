@@ -90,7 +90,6 @@ public partial class LyricsView
                 if (_previousItem == null || !_previousItem.Equals(currentLyricItem))
                 {
                     _previousItem = currentLyricItem;
-                    var currentFound = false;
                     var child = _lyricsBox.GetFirstChild();
                     while (child != null)
                     {
@@ -99,17 +98,10 @@ public partial class LyricsView
                             _lyricStartTimes[label] == currentLyricItem.StartTime)
                         {
                             child.AddCssClass("lyrics-current");
-                            currentFound = true;
-                        }
-                        else if (!currentFound)
-                        {
-                            child.RemoveCssClass("lyrics-current");
-                            child.AddCssClass("lyrics-past");
                         }
                         else
                         {
                             child.RemoveCssClass("lyrics-current");
-                            child.RemoveCssClass("lyrics-past");
                         }
 
                         child = child.GetNextSibling();

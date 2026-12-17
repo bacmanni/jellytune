@@ -39,6 +39,7 @@
 }
 .lyrics-current {
     font-weight: bold;
+    text-shadow: 0 0 2px currentColor, 0 0 5px currentColor;
 }
 .swipe-row {
     background-color: transparent;
