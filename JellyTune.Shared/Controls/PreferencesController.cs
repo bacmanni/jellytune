@@ -72,4 +72,9 @@ public class PreferencesController
         var token = _rescanCts.Token;
         _ = CheckLibraryRescanStatus(token);
     }
+
+    public bool IsRescanning()
+    {
+        return _rescanTimer != null;
+    }
 }

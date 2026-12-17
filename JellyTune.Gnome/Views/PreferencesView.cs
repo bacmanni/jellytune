@@ -143,16 +143,21 @@ public partial class PreferencesView
         CalculateDownloadedTracks();
         
         // Download in progress, disable account changes
-        if (_controller.DownloadService.IsDownloading())
+        if (_controller.DownloadService.IsDownloading() || _controller.IsRescanning())
         {
-            _accountView.SetSensitive(false);
-            _downloadedTracksView.SetSensitive(false);
-            _downloadedTracksDelete.SetSensitive(false);
+            SetAccountSensitive(false);
         }
         
         _ = CheckForRescan();
     }
 
+    private void SetAccountSensitive(bool sensitive)
+    {
+        _accountView.SetSensitive(sensitive);
+        _downloadedTracksView.SetSensitive(sensitive);
+        _downloadedTracksDelete.SetSensitive(sensitive);
+    }
+    
     private async Task CheckForRescan()
     {
         var info = await _controller.JellyTuneApiService.CheckLibraryRescanStatus(CancellationToken.None);
@@ -183,6 +188,7 @@ public partial class PreferencesView
 
     private void RequestRescanRequestOnClicked(Button sender, EventArgs args)
     {
+        SetAccountSensitive(false);
         sender.SetSensitive(false);
         _requestRescanStack.SetVisibleChild(_requestRescanSpinner);
         _controller.RequestRescan();
@@ -231,9 +237,10 @@ public partial class PreferencesView
         // Enables changing account when downloads are in progress
         if (!e.ParentId.HasValue)
         {
-            _accountView.SetSensitive(true);
-            _downloadedTracksView.SetSensitive(true);
-            _downloadedTracksDelete.SetSensitive(true);
+            if (!_controller.IsRescanning())
+            {
+                SetAccountSensitive(true);
+            }
         }
         else
         {
