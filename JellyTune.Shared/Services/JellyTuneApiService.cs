@@ -456,6 +456,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
                 HasArtwork = !string.IsNullOrWhiteSpace(baseItem.AlbumPrimaryImageTag),
                 HasLyrics = baseItem.HasLyrics ?? false,
                 Container =  baseItem.Container ?? "mp3",
+                IsFavorite = baseItem.UserData?.IsFavorite ?? false,
             });
         }
         
@@ -543,6 +544,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
             HasArtwork = !string.IsNullOrWhiteSpace(baseItem.AlbumPrimaryImageTag),
             HasLyrics = baseItem.HasLyrics ?? false,
             Container =  baseItem.Container ?? "mp3",
+            IsFavorite = baseItem.UserData?.IsFavorite ?? false,
         };
         
         return trackResult;
@@ -681,6 +683,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
                 HasArtwork = !string.IsNullOrWhiteSpace(baseItem.AlbumPrimaryImageTag),
                 HasLyrics = baseItem.HasLyrics != null && baseItem.HasLyrics.Value,
                 Container =  baseItem.Container ?? "mp3",
+                IsFavorite = baseItem.UserData?.IsFavorite ?? false,
             });
         }
 
@@ -1025,6 +1028,7 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
                 HasArtwork = !string.IsNullOrWhiteSpace(baseItem.AlbumPrimaryImageTag),
                 HasLyrics = baseItem.HasLyrics != null && baseItem.HasLyrics.Value,
                 Container =  baseItem.Container ?? "mp3",
+                IsFavorite = baseItem.UserData?.IsFavorite ?? false,
             });
         }
 

@@ -457,7 +457,7 @@ public partial class MainWindow
         if (e.Changes.ContainsKey("AllowRemoteControl"))
         {
             if (e.Configuration.AllowRemoteControl)
-                _controller.JellyTuneWebSocketService.ConnectAsync();
+                _controller.JellyTuneWebSocketService.StartAsync();
             else
                 _controller.JellyTuneWebSocketService.DisconnectAsync();
         }
@@ -994,7 +994,7 @@ public partial class MainWindow
         }
         
         if (_controller.ConfigurationService.Get().AllowRemoteControl)
-            await _controller.JellyTuneWebSocketService.ConnectAsync();
+            await _controller.JellyTuneWebSocketService.StartAsync();
         
         await UpdateMainMenu();
         await RefreshLists();

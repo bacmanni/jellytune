@@ -13,6 +13,7 @@ public class Track
     public bool HasLyrics { get; set; }
     public bool HasArtwork { get; set; }
     public string Container { get; set; }
+    public bool IsFavorite { get; set; }
     
     public Track ShallowCopy()
     {
