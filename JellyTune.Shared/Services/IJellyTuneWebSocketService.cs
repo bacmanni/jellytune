@@ -9,5 +9,4 @@ public interface IJellyTuneWebSocketService
     public event EventHandler<WebSocketEventArgs> OnActionReceived;
     public Task StartAsync(CancellationToken cancellationToken = default);
     public Task DisconnectAsync();
-    public bool IsConnected { get; }
 }

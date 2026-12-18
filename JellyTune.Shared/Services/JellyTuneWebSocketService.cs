@@ -32,13 +32,10 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         }
     };
     
-    private ClientWebSocket? _socket;
     private CancellationTokenSource? _playPauseCts;
     private CancellationTokenSource? _connectCts;
     private CancellationTokenSource? _keepAliveCts;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
-    
-    public bool IsConnected => _socket?.State == WebSocketState.Open;
 
     public JellyTuneWebSocketService(IConfigurationService configurationService, IJellyTuneApiService jellyTuneApiService, IPlayerService playerService, ApplicationInfo applicationInfo)
     {
@@ -62,7 +59,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
     
     private async Task ConnectionLoopAsync(CancellationToken cancellationToken)
     {
-        var delay = TimeSpan.FromSeconds(5);
+        var delay = TimeSpan.FromSeconds(1);
         var maxDelay = TimeSpan.FromSeconds(30);
 
         while (!cancellationToken.IsCancellationRequested)
@@ -70,12 +67,9 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
             try
             {
                 await ConnectOnceAsync(cancellationToken);
-
-                // Reset delay after a successful connection.
                 delay = TimeSpan.FromSeconds(1);
             }
-            catch (OperationCanceledException)
-                when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -167,7 +161,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
                 var json = Encoding.UTF8.GetString(messageStream.GetBuffer(), 0, (int)messageStream.Length);
 
                 using var document = JsonDocument.Parse(json);
-                ParseJsonDocument(document);
+                ParseJsonDocument(socket, document);
             }
         }
         catch (OperationCanceledException)
@@ -184,7 +178,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         }
     }
 
-    private void ParseJsonDocument(JsonDocument document)
+    private void ParseJsonDocument(ClientWebSocket socket, JsonDocument document)
     {
         var rootDocument = document.RootElement.Clone();
         if (!rootDocument.TryGetProperty("MessageType", out var type))
@@ -205,7 +199,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         {
             Console.WriteLine("Force keep-alive called");
             var timeout = data.GetInt32();
-            _ = CallKeepAliveAsync(timeout);
+            _ = CallKeepAliveAsync(socket, timeout);
             return;
         }
         
@@ -226,9 +220,9 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         }
     }
     
-    private async Task CallKeepAliveAsync(int timeout)
+    private async Task CallKeepAliveAsync(ClientWebSocket socket, int timeout)
     {
-        if (_socket?.State != WebSocketState.Open)
+        if (socket?.State != WebSocketState.Open)
             return;
 
         Console.WriteLine($"Keep-alive returned (timeout: {timeout})");
@@ -243,13 +237,13 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         while (!_keepAliveCts.IsCancellationRequested)
         {
             await Task.Delay(interval, _keepAliveCts.Token);
-            _ = SendKeepAliveAsync(_keepAliveCts.Token);
+            _ = SendKeepAliveAsync(socket, _keepAliveCts.Token);
         }
     }
 
-    private async Task SendKeepAliveAsync(CancellationToken cancellationToken = default)
+    private async Task SendKeepAliveAsync(ClientWebSocket socket, CancellationToken cancellationToken = default)
     {
-        if (_socket?.State != WebSocketState.Open)
+        if (socket?.State != WebSocketState.Open)
             return;
 
         await _sendLock.WaitAsync(cancellationToken);
@@ -262,7 +256,7 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         try
         {
             var bytes = Encoding.UTF8.GetBytes(message);
-            await _socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
+            await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
             Console.WriteLine("Keep-alive sent");
         }
         finally
@@ -492,33 +486,11 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
     /// </summary>
     public async Task DisconnectAsync()
     {
-        if (_connectCts is null)
+        if (_connectionLoopCts is null)
             return;
 
         Console.WriteLine($"Disconnecting from websocket");
-        await _connectCts.CancelAsync();
-
-        if (_socket?.State == WebSocketState.Open)
-        {
-            try
-            {
-                await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, $"{_applicationInfo.Name} disconnecting", CancellationToken.None);
-            }
-            catch
-            {
-                Console.WriteLine("Failed to disconnect");
-            }
-            finally
-            {
-                await _jellyTuneApiService.UnRegisterMediaControlAsync();
-            }
-        }
-
-        _socket?.Dispose();
-        _socket = null;
-
-        _connectCts.Dispose();
-        _connectCts = null;
+        _connectionLoopCts?.CancelAsync();
         _playerService.SetWebSocketStatus(false);
     }
 
