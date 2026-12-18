@@ -223,6 +223,7 @@ class Program
         // Basic http client
         serviceCollection.AddHttpClient("Default", c =>
             {
+                c.Timeout = TimeSpan.FromSeconds(10);
                 c.DefaultRequestHeaders.UserAgent.Add(
                     new ProductInfoHeaderValue(
                         applicationInfo.Name != null ? applicationInfo.Name : throw new Exception("Missing application name"),

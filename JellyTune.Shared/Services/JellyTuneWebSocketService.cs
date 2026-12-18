@@ -158,7 +158,9 @@ public sealed class JellyTuneWebSocketService : IJellyTuneWebSocketService, IAsy
         }
         
         rootDocument.TryGetProperty("Data", out var data);
-        Console.WriteLine(document.RootElement.GetRawText());
+        
+        // Use this to see incoming messages
+        //Console.WriteLine(document.RootElement.GetRawText());
         
         if (typeValue is "PlayPause" or "Play" or "Pause")
         {

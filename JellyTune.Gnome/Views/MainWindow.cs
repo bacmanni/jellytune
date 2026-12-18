@@ -367,7 +367,7 @@ public partial class MainWindow
     private void JellyTuneWebSocketServiceOnActionReceived(object? sender, WebSocketEventArgs e)
     {
         var toast = Toast.New($"Remote: {e.Message}");
-        toast.SetTimeout(2);
+        toast.SetTimeout(3);
         _remoteControlOverlay.AddToast(toast);
     }
 
