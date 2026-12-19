@@ -97,6 +97,11 @@
                                 </child>
                             </object>
                         </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                    <property name="title" translatable="yes">Utilities</property>
                         <child>
                             <object class="AdwActionRow" id="_requestRescan">
                                 <property name="title">Request rescan on libraries</property>

@@ -154,8 +154,6 @@ public partial class PreferencesView
     private void SetAccountSensitive(bool sensitive)
     {
         _accountView.SetSensitive(sensitive);
-        _downloadedTracksView.SetSensitive(sensitive);
-        _downloadedTracksDelete.SetSensitive(sensitive);
     }
     
     private async Task CheckForRescan()
