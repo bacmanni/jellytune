@@ -16,7 +16,13 @@
     <launchable type="desktop-id">io.github.bacmanni.jellytune.desktop</launchable>
 
     <description>
-        <p>Simple audio player for Jellyfin server. That means no massive edit functionality and no video playback. All focus is on audio.</p>
+        <p>Simple and clean audio player for Jellyfin server</p>
+        <ul>
+            <li>Basic audio playback</li>
+            <li>Download tracks for local play</li>
+            <li>GNOME desktop integration</li>
+            <li>Remote control</li>
+        </ul>
     </description>
 
     <branding>
