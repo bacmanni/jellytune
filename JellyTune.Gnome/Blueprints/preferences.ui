@@ -26,13 +26,15 @@
                             </object>
                         </child>
                         <child>
-                            <object class="AdwSwitchRow" id="_cacheList">
-                                <property name="title" translatable="yes">Store list data to device memory</property>
+                            <object class="AdwSwitchRow" id="_closeWindowToBackground">
+                                <property name="title" translatable="yes">Hide application on quit</property>
+                                <property name="subtitle" translatable="yes">Allow application to run on background</property>
                             </object>
                         </child>
                         <child>
-                            <object class="AdwSwitchRow" id="_cacheArtwork">
-                                <property name="title" translatable="yes">Store artwork to device memory</property>
+                            <object class="AdwSwitchRow" id="_allowRemoteControl">
+                                <property name="title" translatable="yes">Allow remote control</property>
+                                <property name="subtitle" translatable="yes">Increases background data usage</property>
                             </object>
                         </child>
                     </object>
@@ -58,6 +60,72 @@
                         <child>
                             <object class="AdwSwitchRow" id="_showPlayingAlbum">
                                 <property name="title" translatable="yes">Show playing album</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                        <property name="title" translatable="yes">Storage</property>
+                        <child>
+                            <object class="AdwSwitchRow" id="_cacheList">
+                                <property name="title" translatable="yes">Store list data to device memory</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSwitchRow" id="_cacheArtwork">
+                                <property name="title" translatable="yes">Store artwork to device memory</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwActionRow" id="_downloadedTracks">
+                                <property name="title">Downloaded tracks</property>
+                                <child type="suffix">
+                                    <object class="GtkButton" id="_downloadedTracksView">
+                                        <property name="label">View</property>
+                                        <property name="valign">center</property>
+                                    </object>
+                                </child>
+                                <child type="suffix">
+                                    <object class="GtkButton" id="_downloadedTracksDelete">
+                                        <style>
+                                            <class name="destructive-action"/>
+                                        </style>
+                                        <property name="label">Delete</property>
+                                        <property name="valign">center</property>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                    <property name="title" translatable="yes">Utilities</property>
+                        <child>
+                            <object class="AdwActionRow" id="_requestRescan">
+                                <property name="title">Request rescan on libraries</property>
+                                <child type="suffix">
+                                    <object class="GtkButton" id="_requestRescanButton">
+                                        <property name="sensitive">false</property>
+                                        <property name="valign">center</property>
+                                        <child>
+                                            <object class="GtkStack" id="_requestRescanStack">
+                                                <property name="transition-type">crossfade</property>
+                                                <property name="transition-duration">250</property>
+                                                <child>
+                                                    <object class="GtkLabel" id="_requestRescanLabel">
+                                                        <property name="label">Request</property>
+                                                    </object>
+                                                </child>
+                                                <child>
+                                                    <object class="AdwSpinner" id="_requestRescanSpinner">
+                                                    </object>
+                                                </child>
+                                            </object>
+                                        </child>
+                                    </object>
+                                </child>
                             </object>
                         </child>
                     </object>

@@ -5,9 +5,9 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text;
 using Gio;
-using Gtk;
 using Jellyfin.Sdk;
 using JellyTune.Gnome.Helpers;
+using JellyTune.Gnome.Services;
 using JellyTune.Gnome.Views;
 using JellyTune.Shared.Controls;
 using JellyTune.Shared.Handlers;
@@ -19,6 +19,7 @@ using Microsoft.Kiota.Abstractions.Authentication;
 using Application = Adw.Application;
 using Functions = Gio.Functions;
 using Module = Gtk.Module;
+using Task = System.Threading.Tasks.Task;
 
 namespace JellyTune.Gnome;
 
@@ -29,19 +30,20 @@ class Program
     private readonly MainWindowController  _mainWindowController;
     private MainWindow? _mainWindow;
     private readonly NetworkMonitor _monitor;
-    
+
     private static readonly ApplicationInfo ApplicationInfo = new()
     {
         Id = "io.github.bacmanni.jellytune",
         Developer = "Joni Bäckström",
         Email = "joni.j.backstrom@gmail.com",
         Name = "JellyTune",
-        Version = "1.2.5",
+        Version = "1.2.6",
         Website = "https://github.com/bacmanni/jellytune",
         IssueUrl = "https://github.com/bacmanni/jellytune/issues",
         Icon = "jellytune-icon",
-        JellyFinVersion = "10.11",
-        Artists = [ "Ruut Kiiskilä" ]
+        JellyFinVersion = "12.x",
+        Artists = [ "Ruut Kiiskilä" ],
+        Developers = [ "Joni Bäckström" ]
     };
     
     public static int Main(string[] args)
@@ -74,6 +76,7 @@ class Program
         Module.Initialize();
         Adw.Module.Initialize();
         Gio.Module.Initialize();
+        Secret.Module.Initialize();
         
         // This initializes template use
         GirCore.Integration.Initialize();
@@ -87,6 +90,7 @@ class Program
         var fileService = _serviceProvider.GetService<IFileService>();
         var configurationService = _serviceProvider.GetService<IConfigurationService>();
         var downloadService = _serviceProvider.GetService<IDownloadService>();
+        var jellyTuneWebSocketService = _serviceProvider.GetService<IJellyTuneWebSocketService>();
         
         if (configurationService == null)
             throw new Exception("Failed to get configuration service");
@@ -107,7 +111,7 @@ class Program
         var resourceFile = Path.GetFullPath(Path.GetDirectoryName(AppContext.BaseDirectory ) ?? throw new Exception("Could not get executing assembly location")) + $"/{ApplicationInfo.Id}.gresource";
         Functions.ResourcesRegister(Functions.ResourceLoad(resourceFile));
         
-        if (apiService == null || playerService == null || fileService == null)
+        if (apiService == null || playerService == null || fileService == null || downloadService == null || jellyTuneWebSocketService == null)
             throw new Exception("Failed to load required services");
         
         _monitor = Gio.Functions.NetworkMonitorGetDefault();
@@ -119,25 +123,79 @@ class Program
             playerService.NetworkAvailabilityChanged(available);
         }
 
-        _mainWindowController = new MainWindowController(apiService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
+        _mainWindowController = new MainWindowController(apiService, jellyTuneWebSocketService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
         
-        _application = Application.New(ApplicationInfo.Id, ApplicationFlags.NonUnique);
-        _application.OnActivate += ApplicationOnOnActivate;
+        _application = Application.New(ApplicationInfo.Id,  ApplicationFlags.FlagsNone);
+        
+#if DEBUG
+      _application = Application.New(ApplicationInfo.Id,  ApplicationFlags.NonUnique);   
+#endif
+        
+        _application.OnActivate += ApplicationOnActivate;
         _application.OnShutdown += ApplicationOnShutdown;
+
+        var quitAction = SimpleAction.New("quit", null);
+        quitAction.OnActivate += (_, _) =>
+        {
+            _ = RequestQuitAsync();
+        };
+        
+        _application.AddAction(quitAction);
     }
 
-    private async void ApplicationOnOnActivate(Gio.Application sender, EventArgs args)
+    private async Task RequestQuitAsync()
     {
-        if (_mainWindow != null)
+        // Should we show download confirmation
+        if (_mainWindow != null && _mainWindowController.DownloadService.IsDownloading())
         {
             _mainWindow.Present();
+            var quit = await ShowDownloadConfirmationAsync();
+            
+            // User clicked cancel
+            if (!quit) return;
+        }
+
+        _application.Quit();
+    }
+    
+    private async Task<bool> ShowDownloadConfirmationAsync()
+    {
+        var taskCompletionSource = new TaskCompletionSource<bool>();
+        
+        var alert = DownloadProgressAlert.NewWithValues(_mainWindowController.DownloadService);
+        alert.Present(_mainWindow);
+        alert.OnResponse += (dialog, signalArgs) =>
+        {
+            if (signalArgs.Response == "close")
+            {
+                _mainWindowController.DownloadService.CancelDownload();
+                taskCompletionSource.SetResult(true);
+            }
+            else
+            {
+                taskCompletionSource.SetResult(false);
+            }
+        };
+
+        return await taskCompletionSource.Task;
+    }
+    
+    private void ApplicationOnActivate(Gio.Application sender, EventArgs args)
+    {
+        if (_mainWindow == null)
+        {
+            _mainWindow = MainWindow.NewWithValues(_mainWindowController, _application);
+            _ = _mainWindow.StartAsync();
             return;
         }
-        
-        _mainWindow = MainWindow.NewWithValues(_mainWindowController, _application);
-        await _mainWindow.StartAsync();
-    }
 
+        if (_mainWindow.IsApplicationHeld)
+            _mainWindow.Release();
+        
+        Console.WriteLine("Present window");
+        _mainWindow.Present();
+    }
+    
     private void ApplicationOnShutdown(Gio.Application sender, EventArgs args)
     {
         if (_mainWindow != null)
@@ -146,10 +204,15 @@ class Program
             _mainWindowController.UpdateWindowSize(screenSize.Item1, screenSize.Item2);
         }
 
+        _mainWindowController.JellyTuneApiService.LogoutAsync();
         _mainWindow?.Dispose();
         _mainWindowController.Dispose();
-        
-        if (_serviceProvider is IDisposable disposable)
+
+        if (_serviceProvider is IAsyncDisposable asyncDisposable)
+        {
+            asyncDisposable.DisposeAsync();
+        }
+        else if (_serviceProvider is IDisposable disposable)
         {
             disposable.Dispose();
         }
@@ -160,6 +223,7 @@ class Program
         // Basic http client
         serviceCollection.AddHttpClient("Default", c =>
             {
+                c.Timeout = TimeSpan.FromSeconds(10);
                 c.DefaultRequestHeaders.UserAgent.Add(
                     new ProductInfoHeaderValue(
                         applicationInfo.Name != null ? applicationInfo.Name : throw new Exception("Missing application name"),
@@ -189,7 +253,7 @@ class Program
         
         // Project related
         serviceCollection.AddSingleton<IConfigurationService, ConfigurationService>(
-            serviceProvider => new ConfigurationService(fileSystem: serviceProvider.GetRequiredService<IFileSystem>(), applicationInfo: applicationInfo, GLib.Functions.GetUserConfigDir(), GLib.Functions.GetUserCacheDir())
+            serviceProvider => new ConfigurationService(keyringService: serviceProvider.GetRequiredService<IKeyringService>(), fileSystem: serviceProvider.GetRequiredService<IFileSystem>(), applicationInfo: applicationInfo, GLib.Functions.GetUserConfigDir(), GLib.Functions.GetUserCacheDir())
         );
         
         serviceCollection.AddSingleton<IFileSystem, FileSystem>();
@@ -197,6 +261,8 @@ class Program
         serviceCollection.AddSingleton<IJellyTuneApiService, JellyTuneApiService>();
         serviceCollection.AddSingleton<IPlayerService, PlayerService>();
         serviceCollection.AddSingleton<IFileService, FileService>();
+        serviceCollection.AddSingleton<IJellyTuneWebSocketService, JellyTuneWebSocketService>(serviceProvider => new JellyTuneWebSocketService(serviceProvider.GetRequiredService<IConfigurationService>(), serviceProvider.GetRequiredService<IJellyTuneApiService>(), serviceProvider.GetRequiredService<IPlayerService>(),applicationInfo));
+        serviceCollection.AddSingleton<IKeyringService, KeyringService>(serviceProvider => new KeyringService(applicationInfo));
         serviceCollection.AddSingleton<MainWindowController>();
     }
     

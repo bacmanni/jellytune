@@ -20,11 +20,28 @@
         <!-- See AppDescription in configuration -->
         ${APPSTREAM_DESCRIPTION_XML}
     </description>
-
+    
+    <branding>
+      <color type="primary" scheme_preference="light">#62a0ea</color>
+      <color type="primary" scheme_preference="dark">#1a5fb4</color>
+    </branding>
+    
     <!-- Freedesktop Categories -->
     <categories>
         <category>${PRIME_CATEGORY}</category>
     </categories>
+
+    <!-- Supported input devices -->
+    <supports>
+      <control>keyboard</control>
+      <control>pointing</control>
+      <control>touch</control>
+    </supports>
+
+    <requires>
+      <!-- Mobile/tablet AND desktop supported -->
+      <display_length compare="ge">360</display_length>
+    </requires>
 
     <keywords>
         <keyword translate="no">Jellyfin</keyword>

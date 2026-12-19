@@ -4,7 +4,7 @@ using Gio;
 using GLib;
 using GObject;
 using Gtk;
-using JellyTune.Gnome.DBus.MediaPlayer;
+using JellyTune.Gnome.DBus;
 using JellyTune.Gnome.Helpers;
 using JellyTune.Shared.Controls;
 using JellyTune.Shared.Enums;
@@ -34,8 +34,8 @@ public partial class MainWindow
     
     private StartupController _startupController;
 
-    private MediaPlayerService _mediaPlayerService;
-
+    private DBusService _dBusService;
+    
     private PlayerController _playerController;
     private PlayerView  _playerView;
 
@@ -62,6 +62,9 @@ public partial class MainWindow
     private PlaylistTracksController _playlistTracksController;
     private PlaylistTracksView _playlistTracksView;
 
+    private PreferencesController _preferencesController;
+    private PreferencesView _preferencesView;
+    
     private int _breakpoint = 500;
     
     private SimpleAction _refreshAction;
@@ -72,6 +75,8 @@ public partial class MainWindow
     private CancellationTokenSource? _menuUpdateCancellationCts;
     private CancellationTokenSource? _searchAlbumsCts;
 
+    [Connect] private ToastOverlay _remoteControlOverlay;
+    
     [Connect] private DownloadButton _downloadAlbumButton;
     [Connect] private DownloadButton _downloadPlaylistButton;
     
@@ -125,9 +130,14 @@ public partial class MainWindow
     [Connect] private Button _queueListArtistAlbumsButton;
     
     private bool _initialized;
+    private bool _closeRequestInProgress;
+    private bool _applicationHeld;
+
+    public bool IsApplicationHeld => _applicationHeld;
     
     public static MainWindow NewWithValues(MainWindowController controller, Application application)
     {
+        Console.WriteLine("Creating new MainWindow");
         var obj =  NewWithProperties([]);
         obj._controller = controller;
         obj._application = application;
@@ -140,7 +150,8 @@ public partial class MainWindow
         _controller.OnApplicationBackgroundChanged += ControllerOnApplicationBackgroundChanged;
         _controller.PlayerService.OnPlayerStateChanged += OnPlayerStateChanged;
         _controller.ConfigurationService.OnSaved += ConfigurationServiceOnSaved;
-
+        _controller.JellyTuneWebSocketService.OnActionReceived += JellyTuneWebSocketServiceOnActionReceived;
+        
         // Album list
         _albumlistController = new AlbumlistController(_controller.JellyTuneApiService,
             _controller.ConfigurationService, _controller.FileService);
@@ -157,8 +168,8 @@ public partial class MainWindow
         _startupController = new StartupController(_controller.JellyTuneApiService, _controller.ConfigurationService);
 
         // Media controls
-        _mediaPlayerService = new MediaPlayerService(this, _controller.FileService, _controller.PlayerService, _controller.ApplicationInfo);
-
+        _dBusService = new DBusService(this, _controller.FileService, _controller.PlayerService, _controller.ApplicationInfo);
+        
         //Audio player
         _playerExtendedController = new PlayerExtendedController(_controller.PlayerService, _controller.ConfigurationService);
         
@@ -189,6 +200,9 @@ public partial class MainWindow
         _playlistTracksView = PlaylistTracksView.NewWithValues(_playlistTracksController);
         _playlistTracksController.OnPlaylistTracksStateChanged += PlaylistTracksControllerOnPlaylistTracksStateChanged;
 
+        _preferencesController = new PreferencesController(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
+        _preferencesView = PreferencesView.NewWithValues(_preferencesController, _controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
+        
         //Refresh application
         _refreshAction = SimpleAction.New("refresh", null);
         _refreshAction.OnActivate += ActRefreshOnActivate;
@@ -270,13 +284,19 @@ public partial class MainWindow
         AddAction(actLyrics);
         _application.SetAccelsForAction("win.track_lyrics", new[] { "<Primary>l" });
 
+        var actPlaylist = SimpleAction.New("playlist", null);
+        actPlaylist.OnActivate += ActPlaylistOnActivate;
+        AddAction(actPlaylist);
+        _application.SetAccelsForAction("win.playlist", new[] { "<Primary>p" });
+        
+        // Open album
         var actOpenAlbum = SimpleAction.New("open_album", VariantType.String);
         actOpenAlbum.OnActivate += ActOpenAlbumOnActivate;
         AddAction(actOpenAlbum);
 
         //Quit Action
         var actQuit = SimpleAction.New("quit", null);
-        actQuit.OnActivate += Quit;
+        //actQuit.OnActivate += Quit;
         AddAction(actQuit);
         _application.SetAccelsForAction("win.quit", new[] { "<Primary>q" });
 
@@ -344,25 +364,56 @@ public partial class MainWindow
         _initialized = true;
     }
 
+    private void JellyTuneWebSocketServiceOnActionReceived(object? sender, WebSocketEventArgs e)
+    {
+        var toast = Toast.New($"Remote: {e.Message}");
+        toast.SetTimeout(3);
+        _remoteControlOverlay.AddToast(toast);
+    }
+
     private bool OnWindowCloseRequest(Window sender, EventArgs args)
     {
-        // Show alert if there are file downloads in progress
-        if (_controller.DownloadService.IsDownloading())
+        if (_closeRequestInProgress) return false;
+        
+        _closeRequestInProgress = true;
+        if (_controller.ConfigurationService.Get().CloseWindowToBackground)
         {
-            var alert = DownloadProgressAlert.NewWithValues();
-            alert.Present(this);
-            alert.OnResponse += (dialog, signalArgs) =>
-            {
-                if (signalArgs.Response == "close")
-                {
-                    _controller.DownloadService.CancelDownload();
-                    _application.Quit();
-                }
-            };
+            _ = CloseToBackgroundAsync();
             return true;
         }
 
-        return false;
+        _closeRequestInProgress = false;
+        _application.ActivateAction("quit", null);
+        return true;
+    }
+    
+    private async Task CloseToBackgroundAsync()
+    {
+        if (_dBusService.BackgroundService == null) throw new ArgumentNullException();
+
+        var allowed = await _dBusService.BackgroundService.RequestBackgroundAsync("Closing window");
+        if (!allowed)
+            _application.ActivateAction("quit", null);
+
+        if (!_applicationHeld)
+        {
+            _application.Hold();
+            _applicationHeld = true;
+        }
+        
+        Hide();
+        _closeRequestInProgress = false;
+    }
+
+    
+    private void ActPlaylistOnActivate(SimpleAction sender, SimpleAction.ActivateSignalArgs args)
+    {
+        if (_controller.PlayerService.HasTracks())
+        {
+            ResetNavigationView();
+            _queueListController.Update();
+            _rootView.Push(_queueList);
+        }
     }
 
     private void PlaylistTracksControllerOnPlaylistTracksStateChanged(object? sender, PlaylistTracksStateArgs e)
@@ -401,6 +452,14 @@ public partial class MainWindow
         if (e.Changes.ContainsKey("ServerUrl") || e.Changes.ContainsKey("Username") || e.Changes.ContainsKey("Password") || e.Changes.ContainsKey("CollectionId") ||  e.Changes.ContainsKey("PlaylistCollectionId"))
         {
             _ = RefreshLists();
+        }
+
+        if (e.Changes.ContainsKey("AllowRemoteControl"))
+        {
+            if (e.Configuration.AllowRemoteControl)
+                _controller.JellyTuneWebSocketService.StartAsync();
+            else
+                _controller.JellyTuneWebSocketService.DisconnectAsync();
         }
     }
 
@@ -538,9 +597,9 @@ public partial class MainWindow
         var shortcuts = ShortcutsDialog.New();
         
         var general = ShortcutsSection.New("General");
-        general.Add(CreateShortcutsItem("Show Search", "win.search"));
         general.Add(CreateShortcutsItem("Show Albums", "win.view('page1')"));
         general.Add(CreateShortcutsItem("Show Playlists", "win.view('page2')"));
+        general.Add(CreateShortcutsItem("Show Search", "win.search"));
         general.Add(CreateShortcutsItem("Refresh Albums From Server", "win.refresh"));
         general.Add(CreateShortcutsItem("Show Preferences", "win.preferences"));
         general.Add(CreateShortcutsItem("Quit", "win.quit"));
@@ -552,6 +611,7 @@ public partial class MainWindow
         player.Add(CreateShortcutsItem("Previous Track", "win.track_previous"));
         player.Add(CreateShortcutsItem("Volume Up", "win.volume_up"));
         player.Add(CreateShortcutsItem("Volume Down", "win.volume_down"));
+        player.Add(CreateShortcutsItem("Show Active Playlist", "win.playlist"));
         player.Add(CreateShortcutsItem("Show Playing Track Lyrics", "win.track_lyrics"));
         shortcuts.Add(player);
         
@@ -658,6 +718,7 @@ public partial class MainWindow
 
     private async Task RefreshLists(bool reload = false)
     {
+        Console.WriteLine("Refreshing lists");
         _refreshAction.SetEnabled(false);
         await Task.WhenAll(_albumlistController.RefreshAsync(reload), _playlistController.RefreshAsync(reload));
         _refreshAction.SetEnabled(true);
@@ -874,6 +935,7 @@ public partial class MainWindow
         about.LicenseType = License.Gpl30;
         about.Designers = _controller.ApplicationInfo.Designers ?? [];
         about.Artists = _controller.ApplicationInfo.Artists ?? [];
+        about.Developers = _controller.ApplicationInfo.Developers ?? [];
         about.Present(this);
         about.OnClosed += AboutOnClosed;
     }
@@ -895,9 +957,8 @@ public partial class MainWindow
         _controller.PlayerService.StopTrack();
         _controller.PlayerService.ClearTracks();
         FadeBackgroundTo(null);
-        
-        var preferences = PreferencesView.NewWithValues(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
-        preferences.Present(this);
+
+        _preferencesView.PresentPreferences(this);
     }
     
     private void ActShowSearchBarOnActivate(SimpleAction sender, SimpleAction.ActivateSignalArgs args)
@@ -915,12 +976,13 @@ public partial class MainWindow
     /// </summary>
     public async Task StartAsync()
     {
+        Console.WriteLine($"Starting window");
         _application.AddWindow(this);
-        Present();
-
+        PresentWithTime(0);
+        
         // Open dbus session
-        await _mediaPlayerService.ConnectAsync();
-       
+        await _dBusService.ConnectAsync();
+        
         var startupState = await _startupController.StartAsync();
         if (startupState != StartupState.Finished)
         {
@@ -931,6 +993,9 @@ public partial class MainWindow
             await taskCompletionSource.Task;
         }
         
+        if (_controller.ConfigurationService.Get().AllowRemoteControl)
+            await _controller.JellyTuneWebSocketService.StartAsync();
+        
         await UpdateMainMenu();
         await RefreshLists();
     }
@@ -940,6 +1005,7 @@ public partial class MainWindow
         _controller.OnApplicationBackgroundChanged -= ControllerOnApplicationBackgroundChanged;
         _controller.ConfigurationService.OnSaved -= ConfigurationServiceOnSaved;
         _controller.PlayerService.OnPlayerStateChanged -= OnPlayerStateChanged;
+        _controller.JellyTuneWebSocketService.OnActionReceived -= JellyTuneWebSocketServiceOnActionReceived;
         _searchField.OnSearchChanged -= SearchFieldOnSearchChanged;
         
         _playerController.Dispose();
@@ -947,15 +1013,14 @@ public partial class MainWindow
         _searchController.Dispose();
         _playlistController.Dispose();
         _startupController.Dispose();
-        _mediaPlayerService.Dispose();
+        _dBusService.Dispose();
         _queueListController.Dispose();
         base.Dispose();
     }
 
-    /// <summary>
-    /// Occurs when quit action is triggered
-    /// </summary>
-    /// <param name="sender">Gio.SimpleAction</param>
-    /// <param name="e">EventArgs</param>
-    private void Quit(SimpleAction sender, EventArgs e) => _application.Quit();
+    public void Release()
+    {
+        _application.Release();
+        _applicationHeld = false;
+    }
 }

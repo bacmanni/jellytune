@@ -78,7 +78,7 @@ public partial class PlayerExtendedView
 
     private bool VolumeScaleOnChangeValue(Range sender, Range.ChangeValueSignalArgs args)
     {
-        _controller.PlayerService.SetVolumePercent(args.Value);
+        _controller.PlayerService.SetVolumePercent((int?)args.Value);
         return true;
     }
 

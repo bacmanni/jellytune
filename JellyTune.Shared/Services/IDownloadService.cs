@@ -11,7 +11,12 @@ public interface IDownloadService
     public Task DownloadTracksAsync(Guid parentId, List<Track> tracks);
     public bool IsDownloading(Guid? parentId = null);
     public bool HasParent(Guid parent);
+    public long GetDownloadedTrackSize();
+    public int GetParentCount();
     public bool HasTrackFile(Guid parent, Track track);
     public Stream GetAudioStream(Guid parent, Track track);
     public void CancelDownload();
+    public string? GetHumanReadableSize(long? size);
+    public void DeleteAll();
+    public List<Parent> GetDownloadedParents();
 }

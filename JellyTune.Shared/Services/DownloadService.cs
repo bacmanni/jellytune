@@ -25,14 +25,19 @@ public class DownloadService : IDownloadService
         _configurationService = configurationService;
     }
 
+    private string GetRootPath()
+    {
+        return $"{_configurationService.GetCacheDirectory()}/jellytune/artists";
+    }
+    
     private string GetParentPath(Guid parent)
     {
-        return $"{_configurationService.GetCacheDirectory()}/jellytune/artists/{parent}/";
+        return $"{GetRootPath()}/{parent}/";
     }
     
     private string GetTrackFileName(Guid parent, Track track)
     {
-        return $"{_configurationService.GetCacheDirectory()}/jellytune/artists/{parent}/{track.Id}.{track.Container}";
+        return $"{GetRootPath()}/{parent}/{track.Id}.{track.Container}";
     }
 
     /// <summary>
@@ -58,6 +63,34 @@ public class DownloadService : IDownloadService
         if (!_fileSystem.Directory.Exists(directory)) return false;
         
         return _fileSystem.Directory.EnumerateFiles(directory).Any();
+    }
+
+    /// <summary>
+    /// Get all download media size
+    /// </summary>
+    /// <returns></returns>
+    public long GetDownloadedTrackSize()
+    {
+        if (!_fileSystem.Directory.Exists(GetRootPath()))
+            return 0;
+            
+        var size = _fileSystem.Directory
+            .EnumerateFiles(GetRootPath(), "*", SearchOption.AllDirectories)
+            .Sum(file => _fileSystem.FileInfo.New(file).Length);
+        return size;
+    }
+
+    /// <summary>
+    /// Get count of downloaded media
+    /// </summary>
+    /// <returns></returns>
+    public int GetParentCount()
+    {
+        if (!_fileSystem.Directory.Exists(GetRootPath()))
+            return 0;
+        
+        var directories = _fileSystem.Directory.EnumerateDirectories(GetRootPath());
+        return directories.Count();
     }
 
     /// <summary>
@@ -101,6 +134,77 @@ public class DownloadService : IDownloadService
             Console.WriteLine($"Deleted parent: {_downloadingParentId}");
             DeleteParent(_downloadingParentId.Value);
         }
+        else
+        {
+            Console.WriteLine($"Nothing to cancel");
+        }
+    }
+
+    /// <summary>
+    /// Get human-readable size string
+    /// </summary>
+    /// <param name="size"></param>
+    /// <returns></returns>
+    public string? GetHumanReadableSize(long? size)
+    {
+        string[] sizes = ["bytes", "KB", "MB", "GB", "TB"];
+        var order = 0;
+
+        while (size >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            size /= 1024;
+        }
+
+        return $"{size:0.#} {sizes[order]}";
+    }
+
+    /// <summary>
+    /// Delete all downloaded tracks from device
+    /// </summary>
+    public void DeleteAll()
+    {
+        var dir = _fileSystem.Path.GetDirectoryName(GetRootPath());
+        if (_fileSystem.Directory.Exists(dir))
+            _fileSystem.Directory.Delete(dir, true);
+    }
+
+    /// <summary>
+    /// Get all downloaded parent ids
+    /// </summary>
+    /// <returns></returns>
+    public List<Parent> GetDownloadedParents()
+    {
+        var result = new List<Parent>();
+        
+        var rootDirectory = GetRootPath();
+        if (!_fileSystem.Directory.Exists(rootDirectory)) return result;
+        
+        var directories = _fileSystem.Directory.EnumerateDirectories(rootDirectory);
+        foreach (var fullDirectory in directories)
+        {
+            var size = _fileSystem.Directory
+                .EnumerateFiles(fullDirectory, "*", SearchOption.AllDirectories)
+                .Sum(file => _fileSystem.FileInfo.New(file).Length);
+
+            var tracks = _fileSystem.Directory
+                .EnumerateFiles(fullDirectory, "*", SearchOption.AllDirectories)
+                .Count();
+            
+            var directory = fullDirectory.Replace($"{rootDirectory}/", string.Empty);
+            if (Guid.TryParse(directory, out var parentId))
+            {
+                var parent = new Parent()
+                {
+                    Id = parentId,
+                    Size = size,
+                    Count = tracks
+                };
+                
+                result.Add(parent);
+            }
+        }
+        return result;
     }
 
     /// <summary>

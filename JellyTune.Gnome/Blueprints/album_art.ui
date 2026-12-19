@@ -6,7 +6,7 @@
             <object class="AdwToastOverlay" id="_toastOverlay">
             <child>
                 <object class="AdwClamp">
-                    <property name="maximum-size">350</property>
+                    <property name="maximum-size">340</property>
                     <property name="tightening-threshold">400</property>
                     <child>
                         <object class="AdwToolbarView">
@@ -55,9 +55,9 @@
                                     <property name="max-content-height">360</property>
                                     <child>
                                         <object class="GtkBox">
-                                            <property name="margin-bottom">12</property>
-                                            <property name="margin-start">12</property>
-                                            <property name="margin-end">12</property>
+                                            <property name="margin-bottom">6</property>
+                                            <property name="margin-start">6</property>
+                                            <property name="margin-end">6</property>
                                             <property name="orientation">1</property>
                                             <child>
                                                 <object class="AdwSpinner" id="_spinner">
@@ -70,18 +70,21 @@
                                             </child>
                                             <child>
                                                 <object class="GtkRevealer" id="_results">
-                                                    <property name="transition-type">crossfade</property>
+                                                    <property name="transition-type">crossfade</property>k
                                                     <property name="reveal-child">false</property>
                                                     <child>
                                                         <object class="GtkImage" id="_albumArt">
                                                             <property name="tooltip-text" translatable="yes">Copy to clipboard</property>
                                                             <property name="overflow">hidden</property>
                                                             <property name="valign">start</property>
+                                                            <property name="margin-start">3</property>
+                                                            <property name="margin-end">3</property>
+                                                            <property name="margin-bottom">3</property>
                                                             <style>
                                                                 <class name="icon-dropshadow"/>
                                                                 <class name="album-art-big"/>
                                                             </style>
-                                                            <property name="pixel-size">346</property>
+                                                            <property name="pixel-size">340</property>
                                                         </object>
                                                     </child>
                                                 </object>

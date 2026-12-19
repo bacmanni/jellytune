@@ -1,6 +1,7 @@
 using JellyTune.Shared.Enums;
 using JellyTune.Shared.Events;
 using JellyTune.Shared.Models;
+using JellyTune.Shared.Models.WebSocket;
 using JellyTune.Shared.Services;
 
 namespace JellyTune.Shared.Controls;
@@ -12,6 +13,7 @@ public sealed class MainWindowController : IDisposable
     private readonly IPlayerService _playerService;
     private readonly IFileService _fileService;
     private readonly IDownloadService _downloadService;
+    private readonly IJellyTuneWebSocketService _jellyTuneWebSocketService;
     public readonly ApplicationInfo ApplicationInfo;
 
     /// <summary>
@@ -24,13 +26,16 @@ public sealed class MainWindowController : IDisposable
     public IPlayerService PlayerService => _playerService;
     public IFileService FileService => _fileService;
     public IDownloadService DownloadService => _downloadService;
+    public IJellyTuneWebSocketService JellyTuneWebSocketService => _jellyTuneWebSocketService;
+    
     public event EventHandler<EventArgs>? OnApplicationBackgroundChanged;
     
     private CancellationTokenSource? _applicationBackgroundCts;
 
-    public MainWindowController(IJellyTuneApiService jellyTuneApiService, IConfigurationService configurationService, IPlayerService playerService, IFileService fileService, ApplicationInfo applicationInfo, IDownloadService downloadService)
+    public MainWindowController(IJellyTuneApiService jellyTuneApiService, IJellyTuneWebSocketService jellyTuneWebSocketService, IConfigurationService configurationService, IPlayerService playerService, IFileService fileService, ApplicationInfo applicationInfo, IDownloadService downloadService)
     {
         _jellyTuneApiService = jellyTuneApiService;
+        _jellyTuneWebSocketService = jellyTuneWebSocketService;
         _configurationService = configurationService;
         _playerService = playerService;
         _fileService = fileService;

@@ -6,7 +6,7 @@ using Tmds.DBus;
 
 namespace JellyTune.Gnome.DBus.MediaPlayer;
 
-public class MediaPlayer : IMediaPlayer2, IPlayer
+public sealed class MediaPlayer : IMediaPlayer2, IPlayer
 {
     private readonly IFileService _fileService;
     private readonly IPlayerService _playerService;
@@ -67,6 +67,7 @@ public class MediaPlayer : IMediaPlayer2, IPlayer
 
     public Task RaiseAsync()
     {
+        Console.WriteLine($"Raising main window");
         _mainWindow.PresentWithTime(0);
         return Task.FromResult(true);
     }

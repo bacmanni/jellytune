@@ -9,6 +9,7 @@ public interface IPlayerService
     public event EventHandler<PlayerStateArgs> OnPlayerStateChanged;
     public event EventHandler<PlayerPositionArgs> OnPlayerPositionChanged;
     public event EventHandler<PlayerVolumeArgs> OnPlayerVolumeChanged;
+    public event EventHandler<EventArgs>? OnTracksChanged;
     public void SelectTrack(Guid trackId, int index);
     public bool IsSelectedTrack(Guid? trackId = null);
     public void NetworkAvailabilityChanged(bool isOnline);
@@ -39,10 +40,21 @@ public interface IPlayerService
     public PlayerState GetPlaybackState();
     public double GetVolume();
     public int GetVolumePercent();
+    public void SetVolumePercent(int? percent);
     public void SetVolume(double volume);
-    public void SetVolumePercent(double volume);
+    public void IncreaseVolumePercent();
+    public void DecreaseVolumePercent();
     public bool IsMuted();
     public void SetMuted(bool muted);
     public void RemoveTrack(Guid trackId, int index);
     public PlayerState GetTrackState(Guid trackId);
+    public Task AddTracks(List<Guid> trackIds, Guid parentId, CancellationToken cancellationToken);
+    void SelectTrack();
+    public void SortTracks();
+    public Task UpdatePlayStateAsync();
+    public Task AppendTracksAsync(List<Guid> trackIds);
+    public Task InsertTracksAsync(List<Guid> trackIds);
+    public void ResumeTrackAsync();
+    public void SetWebSocketStatus(bool isConnected);
+    public void SetShuffleMode(bool shuffle);
 }

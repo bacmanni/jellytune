@@ -2,8 +2,8 @@
 <component type="desktop-application">
     <metadata_license>MIT</metadata_license>
     <id>io.github.bacmanni.jellytune</id>
-    <name>JellyTune</name>
-    <summary>Gnome audio client for Jellyfin</summary>
+    <name>Jellytune</name>
+    <summary>Simple audio client for Jellyfin</summary>
     <url type="homepage">https://github.com/bacmanni/jellytune</url>
     <url type="bugtracker">https://github.com/bacmanni/jellytune/issues</url>
     <project_license>GPL-3.0-or-later</project_license>
@@ -16,7 +16,13 @@
     <launchable type="desktop-id">io.github.bacmanni.jellytune.desktop</launchable>
 
     <description>
-        <p>My idea is to have native Gnome app for Jellyfin that is also fully supported for mobile devices. Nothing more, nothing less. So simple audio player. That means no massive edit functionality and no video playback. Main focus is on audio. My wish is to use this on my mobile Linux device at some point.</p>
+        <p>Simple and clean audio player for Jellyfin server</p>
+        <ul>
+            <li>Basic audio playback</li>
+            <li>Download tracks for local play</li>
+            <li>GNOME desktop integration</li>
+            <li>Remote control</li>
+        </ul>
     </description>
 
     <branding>
@@ -69,6 +75,14 @@
     </screenshots>
 
     <releases>
+        <release version="1.2.6" date="2026-12-20"><description><ul>
+<li>Fixes for play session handling</li>
+<li>Support for remote play</li>
+<li>Better handling of tracks on device</li>
+<li>Allow application to run on background</li>
+<li>Request library rescan</li>
+<li>Visual fixes</li>
+</ul></description></release>
     <release version="1.2.5" date="2026-11-24"><description><ul>
 <li>Fixed broken audio with Jellyfin server v12</li>
 <li>Copy album artwork</li>

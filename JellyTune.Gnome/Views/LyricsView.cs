@@ -73,38 +73,42 @@ public partial class LyricsView
     {
         if(!_controller.ConfigurationService.Get().ShowLyricHighlight) return;
 
-        if (!_controller.IsPlaying())
+        GtkHelper.GtkDispatch(() =>
         {
-            ResetPosition();
-            return;
-        }
-        
-        if (_controller.Lyrics.Any() && _controller.Lyrics.First().StartTime.HasValue)
-        {
-            var position = TimeSpan.FromSeconds(e.Position);
-            var currentLyricItem = _controller.Lyrics.Where(t => t.StartTime < position).MaxBy(t => t.StartTime);
-            if (currentLyricItem is not { StartTime: not null }) return;
-
-            if (_previousItem == null || !_previousItem.Equals(currentLyricItem))
+            if (!_controller.IsPlaying())
             {
-                _previousItem = currentLyricItem;
-                var child = _lyricsBox.GetFirstChild();
-                while (child != null)
+                ResetPosition();
+                return;
+            }
+
+            if (_controller.Lyrics.Any() && _controller.Lyrics.First().StartTime.HasValue)
+            {
+                var position = TimeSpan.FromSeconds(e.Position);
+                var currentLyricItem = _controller.Lyrics.Where(t => t.StartTime < position).MaxBy(t => t.StartTime);
+                if (currentLyricItem is not { StartTime: not null }) return;
+
+                if (_previousItem == null || !_previousItem.Equals(currentLyricItem))
                 {
-                    if (child is Label label && !string.IsNullOrWhiteSpace(currentLyricItem.Text) &&
-                        _lyricStartTimes.ContainsKey(label) && _lyricStartTimes[label] == currentLyricItem.StartTime)
+                    _previousItem = currentLyricItem;
+                    var child = _lyricsBox.GetFirstChild();
+                    while (child != null)
                     {
-                        child.AddCssClass("lyrics-current");
+                        if (child is Label label && !string.IsNullOrWhiteSpace(currentLyricItem.Text) &&
+                            _lyricStartTimes.ContainsKey(label) &&
+                            _lyricStartTimes[label] == currentLyricItem.StartTime)
+                        {
+                            child.AddCssClass("lyrics-current");
+                        }
+                        else
+                        {
+                            child.RemoveCssClass("lyrics-current");
+                        }
+
+                        child = child.GetNextSibling();
                     }
-                    else
-                    {
-                        child.RemoveCssClass("lyrics-current");
-                    }
-                
-                    child = child.GetNextSibling();
                 }
             }
-        }
+        });
     }
 
     private void ResetPosition()

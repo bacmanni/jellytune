@@ -10,19 +10,20 @@ namespace JellyTune.Gnome.DBus.MediaPlayer;
 /// <summary>
 /// This will control media player widget in menu
 /// </summary>
-public class MediaPlayerService : IDisposable
+public sealed class MediaPlayerService : IDisposable
 {
+    private readonly Connection _connection;
     private readonly IFileService _fileService;
     private readonly IPlayerService _playerService;
     private readonly ApplicationInfo _applicationInfo;
     private readonly MainWindow _mainWindow;
-    private readonly Connection _connection = new Connection(Address.Session);
     private readonly string _serviceName;
     private MediaPlayer? _mediaPlayer;
     private RegisterState _registerState = RegisterState.Unregistered;
 
-    public MediaPlayerService(MainWindow mainWindow, IFileService fileService, IPlayerService playerService, ApplicationInfo applicationInfo)
+    public MediaPlayerService(Connection connection, MainWindow mainWindow, IFileService fileService, IPlayerService playerService, ApplicationInfo applicationInfo)
     {
+        _connection = connection;
         _fileService = fileService;
         _playerService = playerService;
         _applicationInfo = applicationInfo;
@@ -30,6 +31,8 @@ public class MediaPlayerService : IDisposable
         _serviceName = $"org.mpris.MediaPlayer2.{_applicationInfo.Id}";
 
         _playerService.OnPlayerStateChanged += PlayerServiceOnPlayerStateChanged;
+        
+        _mediaPlayer = new MediaPlayer(_mainWindow, _fileService, _playerService, _applicationInfo);
     }
 
     private void PlayerServiceOnPlayerStateChanged(object? sender, PlayerStateArgs e)
@@ -44,24 +47,7 @@ public class MediaPlayerService : IDisposable
         if (e.SelectedTrack != null && _registerState == RegisterState.Registered)
             _mediaPlayer?.UpdateMetadata();
     }
-
-    /// <summary>
-    /// Start connection
-    /// </summary>
-    public async Task ConnectAsync()
-    {
-        try
-        {
-            await _connection.ConnectAsync();
-            _mediaPlayer = new MediaPlayer(_mainWindow, _fileService, _playerService, _applicationInfo);
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
-            throw;
-        }
-    }
-
+    
     private async Task RegisterPlayer()
     {
         if (_mediaPlayer == null || _registerState is RegisterState.Registering or RegisterState.Registered or RegisterState.Unregistering)
@@ -90,6 +76,5 @@ public class MediaPlayerService : IDisposable
     public void Dispose()
     {
         _playerService.OnPlayerStateChanged -= PlayerServiceOnPlayerStateChanged;
-        _connection.Dispose();
     }
 }

@@ -1,3 +1,11 @@
++ 1.2.6;2026-11-20
+- Fixes for play session handling
+- Support for remote play
+- Better handling of tracks on device
+- Allow application to run on background
+- Request library rescan
+- Visual fixes
+
 + 1.2.5;2026-11-24
 - Fixed broken audio with Jellyfin server v12
 - Copy album artwork
