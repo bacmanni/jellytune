@@ -150,11 +150,16 @@ public partial class AlbumView
     
     private void UpdateTracks()
     {
+        var properties = new List<RowProperty>() { RowProperty.Queue };
+        
+        if (_controller.ConfigurationService.Get().ShowFavoriteEdit)
+            properties.AddRange(RowProperty.FavoriteEdit);
+        
         _tracks.RemoveAll();
         foreach (var track in _controller.Tracks)
         {
             var state = _controller.PlayerService.GetTrackState(track.Id);
-            var row = TrackRow.NewWithValues(_controller.PlayerService, _controller.FileService, track, state, [RowProperty.Queue]);
+            var row = TrackRow.NewWithValues(_controller.FavoriteService, _controller.PlayerService, _controller.FileService, track, state, properties);
             _tracks.Append(row);
         }
     }

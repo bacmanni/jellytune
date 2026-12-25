@@ -108,6 +108,8 @@
       <EmbeddedResource Include="Blueprints\downloads.ui" />
       <None Remove="Blueprints\download_row.ui" />
       <EmbeddedResource Include="Blueprints\download_row.ui" />
+      <None Remove="Blueprints\favorite_tracks.ui" />
+      <EmbeddedResource Include="Blueprints\favorite_tracks.ui" />
     </ItemGroup>
 
     <ItemGroup>

@@ -10,13 +10,28 @@ public class PlaylistController : ListController, IDisposable
     private readonly IConfigurationService _configurationService;
 
     public event EventHandler<Guid>? OnPlaylistClicked;
-
+    public event EventHandler<ActionItemType>? OnPlaylistActionClicked;
+    
     public PlaylistController(IJellyTuneApiService jellyTuneApiService, IConfigurationService configurationService, IFileService fileService) : base(configurationService, fileService)
     {
         _jellyTuneApiService = jellyTuneApiService;
         _configurationService = configurationService;
 
         OnItemClicked += ListControllerOnItemClicked;
+        OnActionItemClicked += ListControllerOnActionItemClicked;
+        
+        ActionItems.Add(new ActionItem()
+        {
+            Type = ActionItemType.MixOfFavorites,
+            Title = "Mix of favorites",
+            Description = "shuffled list from favorites",
+            IconName = "starred-symbolic"
+        });
+    }
+
+    private void ListControllerOnActionItemClicked(object? sender, ActionItemType e)
+    {
+        OnPlaylistActionClicked?.Invoke(this, e);
     }
 
     private void ListControllerOnItemClicked(object? sender, Guid e)
@@ -38,7 +53,7 @@ public class PlaylistController : ListController, IDisposable
                 ClearCache();
             
             SetLoading(true);
-            SetCollectionId(playlistCollectionId); 
+            SetCollectionId(playlistCollectionId);
             await GetFromCacheAsync();
 
             if (UpdateFromServer() || reload)
@@ -54,7 +69,7 @@ public class PlaylistController : ListController, IDisposable
             SetLoading(false);
         }
     }
-    
+
     private List<ListItem> GetListItem(List<Playlist> playlists)
     {
         var listItems = new List<ListItem>();

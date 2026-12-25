@@ -305,6 +305,35 @@
                           </property>
                         </object>
                       </child>
+                      <child>
+                        <object class="AdwNavigationPage" id="_favoriteTracks">
+                          <property name="title" translatable="yes">Favorites</property>
+                          <property name="tag">favorite_tracks</property>
+                          <child type="top">
+                            <object class="AdwHeaderBar">
+                            </object>
+                          </child>
+                          <property name="child">
+                            <object class="AdwToolbarView" id="_favoriteTracksToolbarView">
+                              <property name="bottom-bar-style">raised</property>
+                              <child type="top">
+                                <object class="AdwHeaderBar">
+                                  <property name="title-widget">
+                                    <object class="AdwWindowTitle">
+                                    </object>
+                                  </property>
+                                </object>
+                              </child>
+                              <child type="bottom">
+                                <object class="GtkBox" id="_favoriteTracksFooter">
+                                  <property name="visible">false</property>
+                                  <property name="height-request">1</property>
+                                </object>
+                              </child>
+                            </object>
+                          </property>
+                        </object>
+                      </child>
                     </object>
                       </child>
                     </object>

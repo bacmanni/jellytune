@@ -36,6 +36,7 @@ public partial class PreferencesView
     [Connect] private SwitchRow _showPlayingAlbum;
     [Connect] private SwitchRow _showLyrics;
     [Connect] private SwitchRow _showLyricPosition;
+    [Connect] private SwitchRow _showFavorite;
     [Connect] private SwitchRow _closeWindowToBackground;
     [Connect] private SwitchRow _allowRemoteControl;
     [Connect] private ActionRow _downloadedTracks;
@@ -64,6 +65,7 @@ public partial class PreferencesView
             configuration.ShowLyricHighlight = _showLyricPosition.GetActive();
             configuration.CloseWindowToBackground = _closeWindowToBackground.GetActive();
             configuration.AllowRemoteControl = _allowRemoteControl.GetActive();
+            configuration.ShowFavoriteEdit = _showFavorite.GetActive();
             
             configuration.ServerUrl = _accountController.ServerUrl ?? string.Empty;
             configuration.Username = _accountController.Username ?? string.Empty;
@@ -134,7 +136,7 @@ public partial class PreferencesView
         _showLyricPosition.SetActive(configuration.ShowLyricHighlight);
         _closeWindowToBackground.SetActive(configuration.CloseWindowToBackground);
         _allowRemoteControl.SetActive(configuration.AllowRemoteControl);
-        
+        _showFavorite.SetActive(configuration.ShowFavoriteEdit);
         _showLyrics.SetActive(configuration.ShowLyrics);
         _showSeek.SetActive(configuration.ShowSeek);
         _showVolume.SetActive(configuration.ShowVolume);

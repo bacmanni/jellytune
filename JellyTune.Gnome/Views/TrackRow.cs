@@ -17,27 +17,32 @@ public partial class TrackRow
 {
     private IFileService  _fileService;
     private IPlayerService _playerService;
+    private IFavoriteService _favoriteService;
     private Track _track;
     private PlayerState _startupState;
     private bool _showQueue = false;
-    
+
     [Connect] private Image _status;
     [Connect] private Spinner _spinner;
     [Connect] private Image _albumArt;
     [Connect] private Label _runtime;
     [Connect] private Label _number;
-
+    [Connect] private Button _favorites;
+    [Connect] private Image _favoritesImage;
+    
     public Guid TrackId => _track.Id;
     public int TrackIndex => _track.Index;
     
-    public static TrackRow NewWithValues(IPlayerService playerService, IFileService fileService, Track track, PlayerState state, List<RowProperty> properties)
+    public static TrackRow NewWithValues(IFavoriteService favoriteService, IPlayerService playerService, IFileService fileService, Track track, PlayerState state, List<RowProperty> properties)
     {
         var obj = NewWithProperties([]);
         obj._playerService = playerService;
         obj._fileService = fileService;
+        obj._favoriteService = favoriteService;
         obj._track = track;
         obj._startupState = state;
         obj._showQueue = properties.Contains(RowProperty.Queue);
+        obj._favorites.SetVisible(properties.Contains(RowProperty.FavoriteEdit));
         obj.Activatable = true;
         obj.Focusable = true;
         obj.Selectable = false;
@@ -64,11 +69,20 @@ public partial class TrackRow
     private void InitializeController()
     {
         UpdateState(_startupState);
+        UpdateFavorite();
+        _favorites.OnClicked += FavoritesOnClicked;
         
         if (_track.HasArtwork)
             _ = UpdateArtwork();
     }
-    
+
+    private void FavoritesOnClicked(Button sender, EventArgs args)
+    {
+        _favoriteService.SetTrackAsFavorite(_track.Id, !_track.IsFavorite);
+        _track.IsFavorite = !_track.IsFavorite;
+        UpdateFavorite();
+    }
+
     private async Task UpdateArtwork()
     {
         var albumArt = await _fileService.GetFileAsync(FileType.AlbumArt, _track.AlbumId);
@@ -78,6 +92,11 @@ public partial class TrackRow
         using var bytes = Bytes.New(albumArt);
         using var texture = Texture.NewFromBytes(bytes);
         _albumArt.SetFromPaintable(texture);
+    }
+
+    private void UpdateFavorite()
+    {
+        _favoritesImage.SetFromIconName(_track.IsFavorite ? "starred-symbolic" : "non-starred-symbolic");
     }
     
     public void UpdateState(PlayerState state)
@@ -130,7 +149,7 @@ public partial class TrackRow
         _status.SetFromIconName("media-playback-pause-symbolic");
         SetTitle($"<b>{Markup.EscapeText(_track.Name ?? string.Empty)}</b>");
     }
-
+    
     public override void Dispose()
     {
         _albumArt.Clear();

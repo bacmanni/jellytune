@@ -12,6 +12,7 @@ public class PlaylistTracksControllerTests
     private readonly Mock<IPlayerService> _mockPlayerService;
     private readonly Mock<IConfigurationService> _mockConfigurationService;
     private readonly Mock<IFileService> _mockFileService;
+    private readonly Mock<IFavoriteService> _mockFavoriteService;
     private readonly PlaylistTracksController _controller;
 
     private readonly Guid _playlistId = Guid.NewGuid();
@@ -22,8 +23,9 @@ public class PlaylistTracksControllerTests
         _mockPlayerService = new Mock<IPlayerService>();
         _mockConfigurationService = new Mock<IConfigurationService>();
         _mockFileService = new Mock<IFileService>();
+        _mockFavoriteService = new Mock<IFavoriteService>();
         _controller = new PlaylistTracksController(_mockJellyTuneApiService.Object,
-            _mockPlayerService.Object, _mockFileService.Object);
+            _mockPlayerService.Object, _mockFileService.Object, _mockFavoriteService.Object, _mockConfigurationService.Object);
 
         var playlist = new Playlist
         {

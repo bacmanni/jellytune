@@ -1091,6 +1091,105 @@ public class JellyTuneApiService : IJellyTuneApiService, IDisposable
     }
 
     /// <summary>
+    /// Set track as favorite/unfavorite
+    /// </summary>
+    /// <param name="trackId"></param>
+    /// <param name="favorite"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<bool> SetTrackAsFavoriteAsync(Guid trackId, bool favorite, CancellationToken cancellationToken)
+    {
+        if (!_userId.HasValue)
+            return false;
+
+        // Set as favorite
+        if (favorite)
+        {
+            var updated = await _jellyfinApiClient.UserFavoriteItems[trackId].PostAsync(configuration =>
+            {
+                configuration.QueryParameters.UserId = _userId.Value;
+            }, cancellationToken);
+        
+            return updated?.IsFavorite ?? false;
+        }
+        else
+        {
+            await _jellyfinApiClient.UserFavoriteItems[trackId].DeleteAsync(configuration =>
+            {
+                configuration.QueryParameters.UserId = _userId.Value;
+            }, cancellationToken);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Get favorite track count
+    /// </summary>
+    /// <returns></returns>
+    public async Task<int> GetFavoriteCount()
+    {
+        if (!_userId.HasValue)
+            return 0;
+            
+        var favoriteCount = await _jellyfinApiClient.Items.Counts.GetAsync(configuration =>
+        {
+            configuration.QueryParameters.IsFavorite = true;
+            configuration.QueryParameters.UserId = _userId.Value;
+        }).ConfigureAwait(true);
+
+        if (favoriteCount != null)
+            return favoriteCount.SongCount ?? 0;
+        return 0;
+    }
+
+    /// <summary>
+    /// Get all favorite tracks
+    /// </summary>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<List<Track>> GetFavoriteTracksAsync(CancellationToken cancellationToken)
+    {
+        var trackResult = new List<Track>();
+        
+        if (!_userId.HasValue)
+            return trackResult;
+
+        var queryResult = await _jellyfinApiClient.Items.GetAsync(configuration =>
+        {
+            configuration.QueryParameters.Fields = [ItemFields.SortName];
+            configuration.QueryParameters.IsFavorite = true;
+            configuration.QueryParameters.UserId = _userId.Value;
+        }, cancellationToken).ConfigureAwait(false);
+
+        if (queryResult?.Items == null)
+            return trackResult;
+        
+        foreach (var baseItem in queryResult.Items)
+        {
+            if (baseItem.Id == null || baseItem.Name == null || !baseItem.IndexNumber.HasValue || !baseItem.AlbumId.HasValue)
+                continue;
+
+            trackResult.Add(new Track
+            {
+                Id = baseItem.Id.GetValueOrDefault(),
+                Number = baseItem.IndexNumber ?? 0,
+                Index = baseItem.IndexNumber.Value, // null is checked
+                Name = baseItem.Name,
+                Artist = baseItem.AlbumArtist ?? string.Empty,
+                Album = baseItem.Album ?? string.Empty,
+                RunTime = baseItem.RunTimeTicks.HasValue ? TimeSpan.FromTicks(baseItem.RunTimeTicks.Value) : TimeSpan.Zero,
+                AlbumId = baseItem.AlbumId.Value,
+                HasArtwork = !string.IsNullOrWhiteSpace(baseItem.AlbumPrimaryImageTag),
+                HasLyrics = baseItem.HasLyrics ?? false,
+                Container =  baseItem.Container ?? "mp3",
+                IsFavorite = baseItem.UserData?.IsFavorite ?? false,
+            });
+        }
+        
+        return trackResult.OrderBy(t => t.Number).ToList();
+    }
+
+    /// <summary>
     /// Send server information about stopping playback
     /// </summary>
     /// <param name="sessionId"></param>

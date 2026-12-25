@@ -14,6 +14,7 @@ public sealed class MainWindowController : IDisposable
     private readonly IFileService _fileService;
     private readonly IDownloadService _downloadService;
     private readonly IJellyTuneWebSocketService _jellyTuneWebSocketService;
+    private readonly IFavoriteService _favoriteService;
     public readonly ApplicationInfo ApplicationInfo;
 
     /// <summary>
@@ -27,12 +28,13 @@ public sealed class MainWindowController : IDisposable
     public IFileService FileService => _fileService;
     public IDownloadService DownloadService => _downloadService;
     public IJellyTuneWebSocketService JellyTuneWebSocketService => _jellyTuneWebSocketService;
+    public IFavoriteService FavoriteService => _favoriteService;
     
     public event EventHandler<EventArgs>? OnApplicationBackgroundChanged;
     
     private CancellationTokenSource? _applicationBackgroundCts;
 
-    public MainWindowController(IJellyTuneApiService jellyTuneApiService, IJellyTuneWebSocketService jellyTuneWebSocketService, IConfigurationService configurationService, IPlayerService playerService, IFileService fileService, ApplicationInfo applicationInfo, IDownloadService downloadService)
+    public MainWindowController(IJellyTuneApiService jellyTuneApiService, IJellyTuneWebSocketService jellyTuneWebSocketService, IConfigurationService configurationService, IPlayerService playerService, IFileService fileService, ApplicationInfo applicationInfo, IDownloadService downloadService, IFavoriteService favoriteService)
     {
         _jellyTuneApiService = jellyTuneApiService;
         _jellyTuneWebSocketService = jellyTuneWebSocketService;
@@ -41,7 +43,7 @@ public sealed class MainWindowController : IDisposable
         _fileService = fileService;
         ApplicationInfo = applicationInfo;
         _downloadService = downloadService;
-
+        _favoriteService = favoriteService;
         _playerService.OnPlayerStateChanged += PlayerServiceOnOnPlayerStateChanged;
     }
 

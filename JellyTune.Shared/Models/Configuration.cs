@@ -90,6 +90,11 @@ public class Configuration
     /// </summary>
     public int? WindowHeight { get; set; }
 
+    /// <summary>
+    /// Show favorite edit on tracks
+    /// </summary>
+    public bool ShowFavoriteEdit { get; set; } = false;
+    
     #region Player
     
     /// <summary>

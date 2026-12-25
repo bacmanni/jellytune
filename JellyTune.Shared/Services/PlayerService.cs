@@ -15,8 +15,7 @@ using Timer = System.Timers.Timer;
 
 namespace JellyTune.Shared.Services;
 
-public sealed class PlayerService : IPlayerService,
-    IDisposable
+public sealed class PlayerService : IPlayerService, IDisposable
 {
     private readonly IJellyTuneApiService _jellyTuneApiService;
     private readonly IFileService _fileService;

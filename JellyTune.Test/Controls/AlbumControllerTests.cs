@@ -12,6 +12,7 @@ public class AlbumControllerTests
     private readonly Mock<IPlayerService> _mockPlayerService;
     private readonly Mock<IConfigurationService> _mockConfigurationService;
     private readonly Mock<IFileService> _mockFileService;
+    private readonly Mock<IFavoriteService> _mockFavoriteService;
     private readonly AlbumController _controller;
     
     private readonly Guid _albumId;
@@ -23,7 +24,8 @@ public class AlbumControllerTests
         _mockPlayerService = new Mock<IPlayerService>();
         _mockConfigurationService = new Mock<IConfigurationService>();
         _mockFileService = new Mock<IFileService>();
-        _controller = new AlbumController(_mockJellyTuneApiService.Object, _mockConfigurationService.Object, _mockPlayerService.Object, _mockFileService.Object);
+        _mockFavoriteService = new Mock<IFavoriteService>();
+        _controller = new AlbumController(_mockJellyTuneApiService.Object, _mockConfigurationService.Object, _mockPlayerService.Object, _mockFileService.Object, _mockFavoriteService.Object);
         
         _albumId = Guid.NewGuid();
         _trackId = Guid.NewGuid();

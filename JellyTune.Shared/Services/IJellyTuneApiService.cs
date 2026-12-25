@@ -45,4 +45,7 @@ public interface IJellyTuneApiService
     public Task UpdatePlaybackProgressAsync(PlaybackInfo playback, CancellationToken cancellationToken);
     public Task LogoutAsync();
     public Task<RescanInfo> CheckLibraryRescanStatus(CancellationToken rescanCtsToken);
+    public Task<bool> SetTrackAsFavoriteAsync(Guid trackId, bool favorite, CancellationToken cancellationToken);
+    public Task<int> GetFavoriteCount();
+    public Task<List<Track>> GetFavoriteTracksAsync(CancellationToken cancellationToken);
 }

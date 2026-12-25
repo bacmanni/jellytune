@@ -67,12 +67,17 @@ public partial class PlaylistTracksView
                 return;
             }
         
+            var properties = new List<RowProperty>() { RowProperty.Queue, RowProperty.Extended };
+        
+            if (_controller.ConfigurationService.Get().ShowFavoriteEdit)
+                properties.AddRange(RowProperty.FavoriteEdit);
+            
             _playlistTracksList.RemoveAll();
             foreach (var track in _controller.Tracks)
             {
                 var state = _controller.PlayerService.GetTrackState(track.Id, track.Index, PlayerSource.Playlist);
-                var row = TrackRow.NewWithValues(_controller.PlayerService, _controller.FileService, track, state,
-                    [RowProperty.Extended, RowProperty.Queue]);
+                var row = TrackRow.NewWithValues(_controller.FavoriteService, _controller.PlayerService, _controller.FileService, track, state,
+                    properties);
                 _playlistTracksList.Append(row);
             }
         });

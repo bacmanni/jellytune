@@ -4,4 +4,5 @@ public enum RowProperty
 {
     Queue,
     Extended,
+    FavoriteEdit
 }

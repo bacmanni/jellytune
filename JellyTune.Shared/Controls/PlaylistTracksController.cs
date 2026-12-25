@@ -10,21 +10,27 @@ public sealed class PlaylistTracksController : IDisposable
     private readonly IJellyTuneApiService _jellyTuneApiService;
     private readonly IPlayerService _playerService;
     private readonly IFileService _fileService;
+    private readonly IFavoriteService _favoriteService;
+    private readonly IConfigurationService _configurationService;
     
     public IFileService FileService => _fileService;
     public IPlayerService PlayerService => _playerService;
-
+    public IFavoriteService FavoriteService => _favoriteService;
+    public IConfigurationService ConfigurationService => _configurationService;
+    
     private CancellationTokenSource? _openPlaylistCts;
     
     public Playlist? Playlist { private set; get; }
     public readonly List<Track> Tracks = [];
     public event EventHandler<PlaylistTracksStateArgs>? OnPlaylistTracksStateChanged;
     
-    public PlaylistTracksController(IJellyTuneApiService jellyTuneApiService, IPlayerService playerService, IFileService fileService)
+    public PlaylistTracksController(IJellyTuneApiService jellyTuneApiService, IPlayerService playerService, IFileService fileService, IFavoriteService favoriteService, IConfigurationService configurationService)
     {
         _jellyTuneApiService = jellyTuneApiService;
         _playerService = playerService;
         _fileService = fileService;
+        _favoriteService = favoriteService;
+        _configurationService = configurationService;
         
         _playerService.OnPlayerStateChanged += PlayerServiceOnPlayerStateChanged;
     }

@@ -66,7 +66,12 @@ public partial class ListView
         _list.OnActivate += (_, args) =>
         {
             if (_listItems.GetObject(args.Position) is ListRow row)
-                _controller.OpenItem(row.Id);
+            {
+                if (row.ActionType.HasValue)
+                    _controller.CallAction(row.ActionType.Value);
+                else
+                    _controller.OpenItem(row.Id);
+            }
         };
         _list.OnRealize += (_, _) =>
         {
@@ -159,6 +164,16 @@ public partial class ListView
                 {
                     _listItems.RemoveAll();
                     _items.Clear();
+                    
+                    // Add action items to top
+                    if (_controller.ActionItems.Count > 0)
+                    {
+                        foreach (var item in _controller.ActionItems)
+                        {
+                            _listItems.Append(ListRow.New(item));
+                        }
+                    }
+                    
                     foreach (var item in args.Items)
                     {
                         _listItems.Append(ListRow.New(item));

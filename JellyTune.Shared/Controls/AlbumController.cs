@@ -11,11 +11,13 @@ public sealed class AlbumController : IDisposable
     private readonly IConfigurationService _configurationService;
     private readonly IPlayerService _playerService;
     private readonly IFileService _fileService;
-
+    private readonly IFavoriteService _favoriteService;
+    
     public IPlayerService PlayerService => _playerService;
     public IFileService FileService => _fileService;
     public IConfigurationService ConfigurationService => _configurationService;
     public IJellyTuneApiService JellyTuneApiService => _jellyTuneApiService;
+    public IFavoriteService FavoriteService => _favoriteService;
     public Album? Album { get; private set; }
     public List<Track> Tracks { get; private set; } = [];
     public Track? SelectedTrack { get; private set; }
@@ -24,12 +26,13 @@ public sealed class AlbumController : IDisposable
     
     public event EventHandler<AlbumStateArgs>? OnAlbumChanged;
     
-    public AlbumController(IJellyTuneApiService jellyTuneApiService, IConfigurationService configurationService, IPlayerService playerService, IFileService fileService)
+    public AlbumController(IJellyTuneApiService jellyTuneApiService, IConfigurationService configurationService, IPlayerService playerService, IFileService fileService, IFavoriteService favoriteService)
     {
         _jellyTuneApiService = jellyTuneApiService;
         _configurationService = configurationService;
         _playerService = playerService;
         _fileService = fileService;
+        _favoriteService = favoriteService;
         _playerService.OnPlayerStateChanged += PlayerServiceOnPlayerStateChanged;
     }
 

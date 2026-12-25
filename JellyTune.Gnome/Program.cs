@@ -91,6 +91,7 @@ class Program
         var configurationService = _serviceProvider.GetService<IConfigurationService>();
         var downloadService = _serviceProvider.GetService<IDownloadService>();
         var jellyTuneWebSocketService = _serviceProvider.GetService<IJellyTuneWebSocketService>();
+        var favoriteService = _serviceProvider.GetService<IFavoriteService>();
         
         if (configurationService == null)
             throw new Exception("Failed to get configuration service");
@@ -111,7 +112,7 @@ class Program
         var resourceFile = Path.GetFullPath(Path.GetDirectoryName(AppContext.BaseDirectory ) ?? throw new Exception("Could not get executing assembly location")) + $"/{ApplicationInfo.Id}.gresource";
         Functions.ResourcesRegister(Functions.ResourceLoad(resourceFile));
         
-        if (apiService == null || playerService == null || fileService == null || downloadService == null || jellyTuneWebSocketService == null)
+        if (apiService == null || playerService == null || fileService == null || downloadService == null || jellyTuneWebSocketService == null || favoriteService == null)
             throw new Exception("Failed to load required services");
         
         _monitor = Gio.Functions.NetworkMonitorGetDefault();
@@ -123,7 +124,7 @@ class Program
             playerService.NetworkAvailabilityChanged(available);
         }
 
-        _mainWindowController = new MainWindowController(apiService, jellyTuneWebSocketService, configurationService, playerService, fileService, ApplicationInfo, downloadService);
+        _mainWindowController = new MainWindowController(apiService, jellyTuneWebSocketService, configurationService, playerService, fileService, ApplicationInfo, downloadService, favoriteService);
         
         _application = Application.New(ApplicationInfo.Id,  ApplicationFlags.FlagsNone);
         
@@ -261,6 +262,7 @@ class Program
         serviceCollection.AddSingleton<IJellyTuneApiService, JellyTuneApiService>();
         serviceCollection.AddSingleton<IPlayerService, PlayerService>();
         serviceCollection.AddSingleton<IFileService, FileService>();
+        serviceCollection.AddSingleton<IFavoriteService, FavoritesService>();
         serviceCollection.AddSingleton<IJellyTuneWebSocketService, JellyTuneWebSocketService>(serviceProvider => new JellyTuneWebSocketService(serviceProvider.GetRequiredService<IConfigurationService>(), serviceProvider.GetRequiredService<IJellyTuneApiService>(), serviceProvider.GetRequiredService<IPlayerService>(),applicationInfo));
         serviceCollection.AddSingleton<IKeyringService, KeyringService>(serviceProvider => new KeyringService(applicationInfo));
         serviceCollection.AddSingleton<MainWindowController>();

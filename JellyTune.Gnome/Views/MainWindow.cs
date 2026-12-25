@@ -9,6 +9,7 @@ using JellyTune.Gnome.Helpers;
 using JellyTune.Shared.Controls;
 using JellyTune.Shared.Enums;
 using JellyTune.Shared.Events;
+using JellyTune.Shared.Models;
 using AboutDialog = Adw.AboutDialog;
 using Application = Adw.Application;
 using ApplicationWindow = Adw.ApplicationWindow;
@@ -62,6 +63,9 @@ public partial class MainWindow
     private PlaylistTracksController _playlistTracksController;
     private PlaylistTracksView _playlistTracksView;
 
+    private FavoriteTracksController _favoriteTracksController;
+    private FavoriteTracksView _favoriteTracksView;
+    
     private PreferencesController _preferencesController;
     private PreferencesView _preferencesView;
     
@@ -102,6 +106,7 @@ public partial class MainWindow
     [Connect] private NavigationPage _searchAlbums;
     [Connect] private NavigationPage _queueList;
     [Connect] private NavigationPage _playlistTracks;
+    [Connect] private NavigationPage _favoriteTracks;
     
     [Connect] private NavigationView _rootView;
     [Connect] private ToolbarView _mainToolbarView;
@@ -109,7 +114,8 @@ public partial class MainWindow
     [Connect] private ToolbarView _searchToolbarView;
     [Connect] private ToolbarView _queueListToolbarView;
     [Connect] private ToolbarView _playlistTracksToolbarView;
-
+    [Connect] private ToolbarView _favoriteTracksToolbarView;
+    
     [Connect] private HeaderBar _mainHeaderBar;
     [Connect] private ViewStack _mainViewStack;
 
@@ -122,7 +128,8 @@ public partial class MainWindow
     [Connect] private Box _searchFooter;
     [Connect] private Box _queueListFooter;
     [Connect] private Box _playlistTracksFooter;
-
+    [Connect] private Box _favoriteTracksFooter;
+    
     // Navigation view buttons
     [Connect] private Button _artistAlbumsButton;
     [Connect] private Button _queueListShuffleButton;
@@ -159,9 +166,8 @@ public partial class MainWindow
         _albumListView = AlbumListView.NewWithValues(_albumlistController);
         
         //Album details
-        _albumController = new AlbumController(_controller.JellyTuneApiService, _controller.ConfigurationService, _controller.PlayerService, _controller.FileService);
+        _albumController = new AlbumController(_controller.JellyTuneApiService, _controller.ConfigurationService, _controller.PlayerService, _controller.FileService, _controller.FavoriteService);
         _albumView = AlbumView.NewWithValues(_albumController);
-
         _albumController.OnAlbumChanged += AlbumControllerOnAlbumChanged;
         
         // Startup
@@ -188,18 +194,23 @@ public partial class MainWindow
         _searchView = SearchView.NewWithValues(_searchController);
         
         // Queue list for currently playling queue
-        _queueListController = new QueueListController(_controller.PlayerService, _controller.FileService);
+        _queueListController = new QueueListController(_controller.PlayerService, _controller.FileService, _controller.FavoriteService, _controller.ConfigurationService);
         _queueListView = QueueListView.NewWithValues(_queueListController);
         
         // Playlist
         _playlistController = new PlaylistController(_controller.JellyTuneApiService, _controller.ConfigurationService, _controller.FileService);
         _playlistView = PlaylistView.NewWithValues(_playlistController);
         _playlistController.OnPlaylistClicked += PlaylistControllerOnPlaylistClicked;
+        _playlistController.OnPlaylistActionClicked += PlaylistControllerOnPlaylistActionClicked;
         
-        _playlistTracksController = new PlaylistTracksController(_controller.JellyTuneApiService, _controller.PlayerService, _controller.FileService);
+        _playlistTracksController = new PlaylistTracksController(_controller.JellyTuneApiService, _controller.PlayerService, _controller.FileService, _controller.FavoriteService, _controller.ConfigurationService);
         _playlistTracksView = PlaylistTracksView.NewWithValues(_playlistTracksController);
         _playlistTracksController.OnPlaylistTracksStateChanged += PlaylistTracksControllerOnPlaylistTracksStateChanged;
 
+        _favoriteTracksController = new FavoriteTracksController(_controller.JellyTuneApiService, _controller.PlayerService, _controller.FileService, _controller.FavoriteService, _controller.ConfigurationService);
+        _favoriteTracksView = FavoriteTracksView.NewWithValues(_favoriteTracksController);
+        _favoriteTracksController.OnFavoriteTracksStateChanged += FavoriteTracksControllerOnFavoriteTracksStateChanged;
+        
         _preferencesController = new PreferencesController(_controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
         _preferencesView = PreferencesView.NewWithValues(_preferencesController, _controller.ConfigurationService, _controller.JellyTuneApiService, _controller.DownloadService);
         
@@ -358,10 +369,23 @@ public partial class MainWindow
         _queueListToolbarView.SetContent(_queueListView);
         _mainStackPlaylists.Append(_playlistView);
         _playlistTracksToolbarView.SetContent(_playlistTracksView);
+        _favoriteTracksToolbarView.SetContent(_favoriteTracksView);
         OnNotify += OnWindowNotify;
         OnCloseRequest += OnWindowCloseRequest;
         _ = UpdateMainMenu();
         _initialized = true;
+    }
+
+    private void FavoriteTracksControllerOnFavoriteTracksStateChanged(object? sender, EventArgs e)
+    {
+        throw new NotImplementedException();
+    }
+
+    private void PlaylistControllerOnPlaylistActionClicked(object? sender, ActionItemType e)
+    {
+        ResetNavigationView();
+        _ = _favoriteTracksController.Refresh();
+        _rootView.Push(_favoriteTracks);
     }
 
     private void JellyTuneWebSocketServiceOnActionReceived(object? sender, WebSocketEventArgs e)
@@ -804,6 +828,9 @@ public partial class MainWindow
             if (!_playlistTracksFooter.IsVisible())
                 _playlistTracksFooter.SetVisible(true);
             
+            if (!_favoriteTracksFooter.IsVisible())
+                _favoriteTracksFooter.SetVisible(true);
+            
             UpdateHeader(true);
         }
         else if (args.State is PlayerState.None)
@@ -815,7 +842,8 @@ public partial class MainWindow
             _queueListFooter.SetVisible(false);
             _playlistTracksFooter.SetVisible(false);
             _playerPosition.SetVisible(false);
-
+            _favoriteTracksFooter.SetVisible(false);
+            
             // This state is only ran when song stops. Queue should close too
             if (_rootView.VisiblePage == _queueList)
                 ResetNavigationView();
@@ -956,6 +984,7 @@ public partial class MainWindow
         // Pause playing. Playing would break account related stuff
         _controller.PlayerService.StopTrack();
         _controller.PlayerService.ClearTracks();
+        ResetNavigationView();
         FadeBackgroundTo(null);
 
         _preferencesView.PresentPreferences(this);

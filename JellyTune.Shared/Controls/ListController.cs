@@ -1,3 +1,4 @@
+using JellyTune.Shared.Enums;
 using JellyTune.Shared.Events;
 using JellyTune.Shared.Models;
 using JellyTune.Shared.Services;
@@ -27,6 +28,11 @@ public class ListController
     private List<ListItem> Items { get;  } = [];
 
     /// <summary>
+    /// Action items that come first in list
+    /// </summary>
+    public List<ActionItem> ActionItems { get;  } = [];
+    
+    /// <summary>
     /// Every time data is loaded some more, this event is fired
     /// </summary>
     public event EventHandler<ListStateArgs>? OnListChanged;
@@ -36,6 +42,11 @@ public class ListController
     /// </summary>
     public event EventHandler<Guid>? OnItemClicked;
 
+    /// <summary>
+    /// Called when action is clicked on list
+    /// </summary>
+    public event EventHandler<ActionItemType>? OnActionItemClicked;
+    
     private void ListChanged(ListStateArgs e)
     {
         OnListChanged?.Invoke(this, e);
@@ -152,5 +163,14 @@ public class ListController
     public void RemoveItems()
     {
         Items.Clear();
+    }
+
+    /// <summary>
+    /// Action is called
+    /// </summary>
+    /// <param name="type"></param>
+    public void CallAction(ActionItemType type)
+    {
+        OnActionItemClicked?.Invoke(this, type);
     }
 }

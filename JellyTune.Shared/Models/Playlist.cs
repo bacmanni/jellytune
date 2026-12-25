@@ -7,4 +7,5 @@ public class Playlist
     public TimeSpan? Duration { get; set; }
     public int TrackCount { get; set; }
     public bool HasArtwork { get; set; }
+    public bool IsCustom { get; set; } = false;
 }

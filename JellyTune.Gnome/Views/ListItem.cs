@@ -46,7 +46,12 @@ public partial class ListItem
         _art.Clear();
 
         if (!row.HasArtwork)
-            return;
+        {
+            if (!string.IsNullOrWhiteSpace(row.IconName))
+                _art.SetFromIconName(row.IconName);
+            else
+                return;
+        }
 
         _ = UpdateImage(row.Id);
     }

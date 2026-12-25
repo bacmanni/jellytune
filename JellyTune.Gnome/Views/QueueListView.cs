@@ -55,13 +55,18 @@ public partial class QueueListView
     {
         GtkHelper.GtkDispatch(() =>
         {
+            var properties = new List<RowProperty>() { RowProperty.Extended };
+        
+            if (_controller.ConfigurationService.Get().ShowFavoriteEdit)
+                properties.AddRange(RowProperty.FavoriteEdit);
+            
             _queueList.RemoveAll();
             foreach (var track in _controller.Tracks)
             {
                 var state = _controller.PlayerService.GetTrackState(track.Id, track.Index, PlayerSource.QueueList);
 
-                var row = TrackRow.NewWithValues(_controller.PlayerService, _controller.FileService, track, state,
-                    [RowProperty.Extended]);
+                var row = TrackRow.NewWithValues(_controller.FavoriteService, _controller.PlayerService, _controller.FileService, track, state,
+                    properties);
                 _queueList.Append(row);
             } 
         });
