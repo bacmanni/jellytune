@@ -1,4 +1,5 @@
 using JellyTune.Shared.Enums;
+using JellyTune.Shared.Events;
 using JellyTune.Shared.Models;
 using JellyTune.Shared.Services;
 
@@ -20,15 +21,47 @@ public class PlaylistController : ListController, IDisposable
         OnItemClicked += ListControllerOnItemClicked;
         OnActionItemClicked += ListControllerOnActionItemClicked;
         
-        ActionItems.Add(new ActionItem()
-        {
-            Type = ActionItemType.MixOfFavorites,
-            Title = "Mix of favorites",
-            Description = "shuffled list from favorites",
-            IconName = "starred-symbolic"
-        });
+        _configurationService.OnSaved += ConfigurationServiceOnSaved;
+        UpdateAction(_configurationService.Get().ShowFavorites);
     }
 
+    private void ConfigurationServiceOnSaved(object? sender, ConfigurationArgs e)
+    {
+        if (e.Changes.ContainsKey("ShowFavorites"))
+        {
+            if (e.Configuration.ShowFavorites)
+            {
+                UpdateAction(true);
+                _ = RefreshAsync();
+            }
+            else
+            {
+                UpdateAction(false);
+                _ = RefreshAsync();
+            }
+        }
+    }
+
+    private void UpdateAction(bool show)
+    {
+        if (show)
+        {
+            ActionItems.Add(new ActionItem()
+            {
+                Type = ActionItemType.MixOfFavorites,
+                Title = "Mix of favorites",
+                Description = "shuffled list from favorites",
+                IconName = "starred-symbolic"
+            });
+        }
+        else
+        {
+            var foundAction = ActionItems.FirstOrDefault(i => i.Type == ActionItemType.MixOfFavorites);
+            if (foundAction != null)
+                ActionItems.Remove(foundAction);
+        }
+    }
+    
     private void ListControllerOnActionItemClicked(object? sender, ActionItemType e)
     {
         OnPlaylistActionClicked?.Invoke(this, e);
