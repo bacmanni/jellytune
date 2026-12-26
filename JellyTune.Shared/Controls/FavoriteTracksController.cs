@@ -1,3 +1,5 @@
+using JellyTune.Shared.Enums;
+using JellyTune.Shared.Events;
 using JellyTune.Shared.Models;
 using JellyTune.Shared.Services;
 
@@ -19,7 +21,7 @@ public class FavoriteTracksController
     private CancellationTokenSource? _refreshFavoritesCts;
     
     public readonly List<Track> Tracks = [];
-    public event EventHandler<EventArgs>? OnFavoriteTracksStateChanged;
+    public event EventHandler<ListUpdateArgs>? OnFavoriteTracksStateChanged;
     
     public FavoriteTracksController(IJellyTuneApiService jellyTuneApiService, IPlayerService playerService, IFileService fileService, IFavoriteService favoriteService, IConfigurationService configurationService)
     {
@@ -28,6 +30,16 @@ public class FavoriteTracksController
         _fileService = fileService;
         _favoriteService = favoriteService;
         _configurationService = configurationService;
+        
+        _playerService.OnPlayerStateChanged += PlayerServiceOnPlayerStateChanged;
+    }
+
+    private void PlayerServiceOnPlayerStateChanged(object? sender, PlayerStateArgs e)
+    {
+        if (e.State is PlayerState.Playing or PlayerState.Stopped or PlayerState.Paused or PlayerState.Starting)
+        {
+            OnFavoriteTracksStateChanged?.Invoke(this, new ListUpdateArgs {  UpdateTrackState = true, SelectedTrackId = e.SelectedTrack?.Id ?? e.SelectedTrackId });
+        }
     }
 
     public async Task Refresh()
@@ -38,20 +50,34 @@ public class FavoriteTracksController
         _refreshFavoritesCts = new CancellationTokenSource();
         var cancellationToken = _refreshFavoritesCts.Token;
         
-        //OnFavoriteTracksStateChanged?.Invoke(this, );
-        
         try
         {
-            var tracks = await _jellyTuneApiService.GetFavoriteTracksAsync(CancellationToken.None);
+            OnFavoriteTracksStateChanged?.Invoke(this, new ListUpdateArgs { Loading = true });
+            var tracks = await _jellyTuneApiService.GetFavoriteTracksAsync(cancellationToken);
+            var favoriteTracks = _playerService.GetUpdatedIndex(tracks).ToArray();
+            Random.Shared.Shuffle(favoriteTracks);
             cancellationToken.ThrowIfCancellationRequested();
             
             Tracks.Clear();
-            Tracks.AddRange(tracks);
-            //OnPlaylistTracksStateChanged?.Invoke(this, new PlaylistTracksStateArgs());
+            Tracks.AddRange(favoriteTracks);
+            OnFavoriteTracksStateChanged?.Invoke(this, new ListUpdateArgs());
         }
         catch (OperationCanceledException)
         {
-            // A newer OpenPlaylist call cancelled this one.
+            // A newer refresh call cancelled this one.
         }
+    }
+
+    /// <summary>
+    /// Shuffle tracks again
+    /// </summary>
+    public void Shuffle()
+    {
+        var tracks = Tracks.ToArray();
+        Random.Shared.Shuffle(tracks);
+        Tracks.Clear();
+        var updated = _playerService.GetUpdatedIndex(tracks);
+        Tracks.AddRange(updated);
+        OnFavoriteTracksStateChanged?.Invoke(this, new ListUpdateArgs());
     }
 }

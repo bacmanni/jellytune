@@ -46,7 +46,7 @@ public class PlaylistTracksControllerTests
     [Fact]
     public async Task OpenPlaylist()
     {
-        var evt = Assert.Raises<PlaylistTracksStateArgs>(handler => _controller.OnPlaylistTracksStateChanged += handler, handler => _controller.OnPlaylistTracksStateChanged -= handler, () => _controller.OpenPlaylist(_playlistId).GetAwaiter().GetResult() );
+        var evt = Assert.Raises<ListUpdateArgs>(handler => _controller.OnPlaylistTracksStateChanged += handler, handler => _controller.OnPlaylistTracksStateChanged -= handler, () => _controller.OpenPlaylist(_playlistId).GetAwaiter().GetResult() );
         
         Assert.Equal(_controller, evt.Sender);
         Assert.False(evt.Arguments.Loading);

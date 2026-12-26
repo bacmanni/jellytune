@@ -135,6 +135,7 @@ public partial class MainWindow
     [Connect] private Button _queueListShuffleButton;
     [Connect] private Button _queueListAlbumButton;
     [Connect] private Button _queueListArtistAlbumsButton;
+    [Connect] private Button _favoritesShuffleButton;
     
     private bool _initialized;
     private bool _closeRequestInProgress;
@@ -357,6 +358,7 @@ public partial class MainWindow
         _queueListShuffleButton.OnClicked += QueueListShuffleButtonOnClicked;
         _queueListAlbumButton.OnClicked += QueueListAlbumButtonOnClicked;
         _queueListArtistAlbumsButton.OnClicked += QueueListArtistAlbumsButtonOnClicked;
+        _favoritesShuffleButton.OnClicked += FavoritesShuffleButtonOnClicked;
         _spinner.SetVisible(false);
         _rootView.SetVisible(true);
         
@@ -376,13 +378,19 @@ public partial class MainWindow
         _initialized = true;
     }
 
+    private void FavoritesShuffleButtonOnClicked(Button sender, EventArgs args)
+    {
+        _favoriteTracksController.Shuffle();
+    }
+
     private void FavoriteTracksControllerOnFavoriteTracksStateChanged(object? sender, EventArgs e)
     {
-        throw new NotImplementedException();
+        _favoritesShuffleButton.SetSensitive(true);
     }
 
     private void PlaylistControllerOnPlaylistActionClicked(object? sender, ActionItemType e)
     {
+        _favoritesShuffleButton.SetSensitive(false);
         ResetNavigationView();
         _ = _favoriteTracksController.Refresh();
         _rootView.Push(_favoriteTracks);
@@ -440,7 +448,7 @@ public partial class MainWindow
         }
     }
 
-    private void PlaylistTracksControllerOnPlaylistTracksStateChanged(object? sender, PlaylistTracksStateArgs e)
+    private void PlaylistTracksControllerOnPlaylistTracksStateChanged(object? sender, ListUpdateArgs e)
     {
         _downloadPlaylistButton.UpdateSensitivity(true);
     }

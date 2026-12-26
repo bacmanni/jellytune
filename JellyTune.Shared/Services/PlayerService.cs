@@ -795,6 +795,16 @@ public sealed class PlayerService : IPlayerService, IDisposable
     }
 
     /// <summary>
+    /// Update indexes on tracks
+    /// </summary>
+    /// <param name="tracks"></param>
+    /// <returns></returns>
+    public IEnumerable<Track> GetUpdatedIndex(IEnumerable<Track> tracks)
+    {
+        return tracks.ToList().Select((t, i) => { t.Index = i + 1; return t; }).AsEnumerable();
+    }
+
+    /// <summary>
     /// Pause playing track
     /// </summary>
     public void PauseTrack()

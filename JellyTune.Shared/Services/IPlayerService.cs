@@ -57,4 +57,5 @@ public interface IPlayerService
     public void ResumeTrackAsync();
     public void SetWebSocketStatus(bool isConnected);
     public void SetShuffleMode(bool shuffle);
+    public IEnumerable<Track> GetUpdatedIndex(IEnumerable<Track> tracks);
 }

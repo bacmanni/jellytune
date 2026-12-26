@@ -22,7 +22,7 @@ public sealed class PlaylistTracksController : IDisposable
     
     public Playlist? Playlist { private set; get; }
     public readonly List<Track> Tracks = [];
-    public event EventHandler<PlaylistTracksStateArgs>? OnPlaylistTracksStateChanged;
+    public event EventHandler<ListUpdateArgs>? OnPlaylistTracksStateChanged;
     
     public PlaylistTracksController(IJellyTuneApiService jellyTuneApiService, IPlayerService playerService, IFileService fileService, IFavoriteService favoriteService, IConfigurationService configurationService)
     {
@@ -39,7 +39,7 @@ public sealed class PlaylistTracksController : IDisposable
     {
         if (e.State is PlayerState.Playing or PlayerState.Stopped or PlayerState.Paused or PlayerState.Starting)
         {
-            OnPlaylistTracksStateChanged?.Invoke(this, new PlaylistTracksStateArgs {  UpdateTrackState = true, SelectedTrackId = e.SelectedTrack != null ? e.SelectedTrack.Id : e.SelectedTrackId });
+            OnPlaylistTracksStateChanged?.Invoke(this, new ListUpdateArgs {  UpdateTrackState = true, SelectedTrackId = e.SelectedTrack != null ? e.SelectedTrack.Id : e.SelectedTrackId });
         }
     }
     
@@ -55,7 +55,7 @@ public sealed class PlaylistTracksController : IDisposable
         _openPlaylistCts = new CancellationTokenSource();
         var cancellationToken = _openPlaylistCts.Token;
         
-        OnPlaylistTracksStateChanged?.Invoke(this, new PlaylistTracksStateArgs { Loading = true });
+        OnPlaylistTracksStateChanged?.Invoke(this, new ListUpdateArgs { Loading = true });
         
         try
         {
@@ -67,7 +67,7 @@ public sealed class PlaylistTracksController : IDisposable
             
             Tracks.Clear();
             Tracks.AddRange(tracks);
-            OnPlaylistTracksStateChanged?.Invoke(this, new PlaylistTracksStateArgs());
+            OnPlaylistTracksStateChanged?.Invoke(this, new ListUpdateArgs());
         }
         catch (OperationCanceledException)
         {

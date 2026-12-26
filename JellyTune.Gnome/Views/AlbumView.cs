@@ -152,7 +152,7 @@ public partial class AlbumView
     {
         var properties = new List<RowProperty>() { RowProperty.Queue };
         
-        if (_controller.ConfigurationService.Get().ShowFavoriteEdit)
+        if (_controller.ConfigurationService.Get().ShowFavorites)
             properties.AddRange(RowProperty.FavoriteEdit);
         
         _tracks.RemoveAll();

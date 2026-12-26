@@ -56,10 +56,7 @@ public partial class QueueListView
         GtkHelper.GtkDispatch(() =>
         {
             var properties = new List<RowProperty>() { RowProperty.Extended };
-        
-            if (_controller.ConfigurationService.Get().ShowFavoriteEdit)
-                properties.AddRange(RowProperty.FavoriteEdit);
-            
+
             _queueList.RemoveAll();
             foreach (var track in _controller.Tracks)
             {

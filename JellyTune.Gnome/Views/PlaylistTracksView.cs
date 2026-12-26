@@ -45,7 +45,7 @@ public partial class PlaylistTracksView
         }
     }
 
-    private void ControllerOnPlaylistTracksStateChanged(object? sender, PlaylistTracksStateArgs e)
+    private void ControllerOnPlaylistTracksStateChanged(object? sender, ListUpdateArgs e)
     {
         if (e.Loading)
         {
@@ -68,10 +68,6 @@ public partial class PlaylistTracksView
             }
         
             var properties = new List<RowProperty>() { RowProperty.Queue, RowProperty.Extended };
-        
-            if (_controller.ConfigurationService.Get().ShowFavoriteEdit)
-                properties.AddRange(RowProperty.FavoriteEdit);
-            
             _playlistTracksList.RemoveAll();
             foreach (var track in _controller.Tracks)
             {
