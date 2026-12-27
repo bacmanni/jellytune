@@ -42,6 +42,26 @@ public class FavoriteTracksController
         }
     }
 
+    /// <summary>
+    /// Start playing track from playlist. Adds playlist to queue if empty
+    /// </summary>
+    /// <param name="trackId"></param>
+    /// <param name="index"></param>
+    public async Task PlayOrPauseTrackAsync(Guid trackId, int index)
+    {
+        _playerService.ClearTracks();
+        _playerService.AddTracks(Tracks, Guid.Empty);
+        
+        if (_playerService.IsPlaying() && _playerService.IsPlayingTrack(trackId, index))
+        {
+            _playerService.PauseTrack();
+        }
+        else
+        {
+            await _playerService.StartTrackAsync(trackId, index);
+        }
+    }
+    
     public async Task Refresh()
     {
         _refreshFavoritesCts?.Cancel();

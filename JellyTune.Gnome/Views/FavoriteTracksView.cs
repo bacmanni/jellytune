@@ -75,9 +75,7 @@ public partial class FavoriteTracksView
     {
         if (args.Row is TrackRow row)
         {
-            _controller.PlayerService.AddTracks(_controller.Tracks, Guid.Empty);
-            _controller.PlayerService.SelectTrack(row.TrackId, row.TrackIndex);
-            _controller.PlayerService.StartOrPauseTrackAsync();
+           _ = _controller.PlayOrPauseTrackAsync(row.TrackId, row.TrackIndex);
         }
     }
 
@@ -88,7 +86,7 @@ public partial class FavoriteTracksView
             var row = _favoriteTracksList.GetRowAtIndex(i) as TrackRow;
             if (row == null)  continue;
             
-            var state = _controller.PlayerService.GetTrackState(row.TrackId, row.TrackIndex, PlayerSource.Playlist);
+            var state = _controller.PlayerService.GetTrackState(row.TrackId, row.TrackIndex, PlayerSource.Custom);
             row.UpdateState(state);
         }
     }
