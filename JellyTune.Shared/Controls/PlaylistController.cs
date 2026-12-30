@@ -22,14 +22,14 @@ public class PlaylistController : ListController, IDisposable
         OnActionItemClicked += ListControllerOnActionItemClicked;
         
         _configurationService.OnSaved += ConfigurationServiceOnSaved;
-        UpdateAction(_configurationService.Get().ShowFavorites);
+        UpdateAction(_configurationService.Get().ShowMixOfFavorites);
     }
 
     private void ConfigurationServiceOnSaved(object? sender, ConfigurationArgs e)
     {
-        if (e.Changes.ContainsKey("ShowFavorites"))
+        if (e.Changes.ContainsKey("ShowMixOfFavorites"))
         {
-            if (e.Configuration.ShowFavorites)
+            if (e.Configuration.ShowMixOfFavorites)
             {
                 UpdateAction(true);
                 _ = RefreshAsync();

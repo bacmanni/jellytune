@@ -83,7 +83,12 @@ public partial class ListView
         _grid.OnActivate += (_, args) =>
         {
             if (_listItems.GetObject(args.Position) is ListRow row)
-                _controller.OpenItem(row.Id);
+            {
+                if (row.ActionType.HasValue)
+                    _controller.CallAction(row.ActionType.Value);
+                else
+                    _controller.OpenItem(row.Id);
+            }
         };
         _grid.OnRealize += (_, _) =>
         {

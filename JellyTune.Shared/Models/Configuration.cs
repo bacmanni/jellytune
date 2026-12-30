@@ -91,9 +91,14 @@ public class Configuration
     public int? WindowHeight { get; set; }
 
     /// <summary>
-    /// Show favorites on tracks
+    /// Show favorites on album tracks
     /// </summary>
-    public bool ShowFavorites { get; set; } = false;
+    public bool ShowFavoriteOnTrack { get; set; } = false;
+    
+    /// <summary>
+    /// Show favorites related playlists
+    /// </summary>
+    public bool ShowFavoriteOnPlaylist { get; set; } = false;
     
     #region Player
     
@@ -116,6 +121,11 @@ public class Configuration
     /// Show button currently playing album
     /// </summary>
     public bool ShowCurrentAlbum {  get; set; } = false;
+
+    /// <summary>
+    /// Show mix of favorites on playlists
+    /// </summary>
+    public bool ShowMixOfFavorites { get; set; }
 
     #endregion
 }

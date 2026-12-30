@@ -11,12 +11,6 @@
                     <object class="AdwPreferencesGroup" id="_generalGroup">
                         <property name="title" translatable="yes">General</property>
                         <child>
-                            <object class="AdwSwitchRow" id="_showFavorite">
-                                <property name="title" translatable="yes">Show favorites</property>
-                                <property name="subtitle" translatable="yes">Show favorites on tracks and playlist</property>
-                            </object>
-                        </child>
-                        <child>
                             <object class="AdwSwitchRow" id="_showListSeparator">
                                 <property name="title" translatable="yes">Show list separator</property>
                             </object>
@@ -41,6 +35,21 @@
                             <object class="AdwSwitchRow" id="_allowRemoteControl">
                                 <property name="title" translatable="yes">Allow remote control</property>
                                 <property name="subtitle" translatable="yes">Increases background data usage</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                        <property name="title" translatable="yes">Favorites</property>
+                        <child>
+                            <object class="AdwSwitchRow" id="_showFavorite">
+                                <property name="title" translatable="yes">Show on album tracks</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSwitchRow" id="_showMixOfFavorites">
+                                <property name="title" translatable="yes">Show mix of favorites on playlists</property>
                             </object>
                         </child>
                     </object>
