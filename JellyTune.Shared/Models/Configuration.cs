@@ -100,18 +100,23 @@ public class Configuration
     /// </summary>
     public bool ShowFavoriteOnPlaylist { get; set; } = false;
     
+    /// <summary>
+    /// Show mix of favorites on playlists
+    /// </summary>
+    public bool ShowMixOfFavorites { get; set; }
+
+    /// <summary>
+    /// Seek bar: 0=Hidden, 1=Icon, 2=Always visible
+    /// </summary>
+    public int ShowSeekBar {  get; set; } = 0;
+    
     #region Player
     
     /// <summary>
     /// Show button for lyrics dialog
     /// </summary>
     public bool ShowLyrics { get; set; } = true;
-    
-    /// <summary>
-    /// Show button for seek control
-    /// </summary>
-    public bool ShowSeek {  get; set; } = false;
-    
+
     /// <summary>
     /// Show button for volume control
     /// </summary>
@@ -121,11 +126,6 @@ public class Configuration
     /// Show button currently playing album
     /// </summary>
     public bool ShowCurrentAlbum {  get; set; } = false;
-
-    /// <summary>
-    /// Show mix of favorites on playlists
-    /// </summary>
-    public bool ShowMixOfFavorites { get; set; }
 
     #endregion
 }

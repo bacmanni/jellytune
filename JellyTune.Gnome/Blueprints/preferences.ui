@@ -63,8 +63,31 @@
                             </object>
                         </child>
                         <child>
-                            <object class="AdwSwitchRow" id="_showSeek">
-                                <property name="title" translatable="yes">Show seek</property>
+                            <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Seek bar</property>
+                                <child>
+                                    <object class="AdwToggleGroup" id="_seekBar">
+                                        <property name="valign">center</property>
+                                        <child>
+                                            <object class="AdwToggle">
+                                                <property name="label" translatable="yes">Hidden</property>
+                                                <property name="name">none</property>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="AdwToggle">
+                                                <property name="label" translatable="yes">Icon</property>
+                                                <property name="name">icon</property>
+                                            </object>
+                                        </child>
+                                        <child>
+                                            <object class="AdwToggle">
+                                                <property name="label" translatable="yes">Visible</property>
+                                                <property name="name">always</property>
+                                            </object>
+                                        </child>
+                                    </object>
+                                </child>
                             </object>
                         </child>
                         <child>

@@ -121,6 +121,9 @@ public partial class PlayerExtendedView
         if (!Visible) return;
         if (e.State is not PlayerState.Playing) return;
         
+        if(!_controller.IsActive(ExtendedType.Position) && _controller.ConfigurationService.Get().ShowSeekBar == 2)
+            ControllerOnShowHide(this, new ExtendedShow() { IsVisible = true, Type = ExtendedType.Position});
+        
         var selectedTrack = e.SelectedTrack;
         
         if (selectedTrack != null ? selectedTrack.Id == _playingTrackId : false) return;
@@ -130,8 +133,7 @@ public partial class PlayerExtendedView
         
         GtkHelper.GtkDispatch(() =>
         {
-            if (_volumeScale.Adjustment != null)
-                _volumeScale.Adjustment.Value = volume;
+            _volumeScale.Adjustment?.Value = volume;
 
             if (_durationScale.Adjustment != null)
             {

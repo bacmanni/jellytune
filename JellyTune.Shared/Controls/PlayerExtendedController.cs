@@ -20,8 +20,21 @@ public class PlayerExtendedController
     {
         _playerService = playerService;
         _configurationService = configurationService;
+        _configurationService.OnSaved += ConfigurationServiceOnSaved;
     }
 
+    private void ConfigurationServiceOnSaved(object? sender, ConfigurationArgs e)
+    {
+        if (e.Changes.ContainsKey("ShowSeekBar") && e.Configuration.ShowSeekBar == 2)
+        {
+            ShowExtension(ExtendedType.Position);
+        }
+        else
+        {
+            ShowExtension(ExtendedType.None);
+        }
+    }
+    
     public void ShowExtension(ExtendedType type)
     {
         _activeType = type;
@@ -30,8 +43,8 @@ public class PlayerExtendedController
 
     public void CloseExtension()
     {
-        _activeType = ExtendedType.None;
-        OnShowHide?.Invoke(this, new ExtendedShow { IsVisible = false });
+        _activeType = _configurationService.Get().ShowSeekBar == 2 ? ExtendedType.Position : ExtendedType.None;
+        OnShowHide?.Invoke(this, new ExtendedShow { IsVisible = _activeType != ExtendedType.None, Type =  _activeType });
     }
 
     public bool IsActive(ExtendedType type)

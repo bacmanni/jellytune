@@ -35,7 +35,7 @@ public partial class PlayerExtendedButtonView
         _position.OnClicked += PositionOnClicked;
         _volume.OnClicked += VolumeOnClicked;
         
-        _position.SetVisible(_controller.ConfigurationService.Get().ShowSeek);
+        _position.SetVisible(_controller.ConfigurationService.Get().ShowSeekBar == 1);
         _volume.SetVisible(_controller.ConfigurationService.Get().ShowVolume);
 
         _initialized = true;
@@ -49,7 +49,7 @@ public partial class PlayerExtendedButtonView
         
         _position.Active = false;
         _volume.Active = false;
-        _position.SetVisible(_controller.ConfigurationService.Get().ShowSeek);
+        _position.SetVisible(_controller.ConfigurationService.Get().ShowSeekBar == 1);
         _volume.SetVisible(_controller.ConfigurationService.Get().ShowVolume);
     }
 

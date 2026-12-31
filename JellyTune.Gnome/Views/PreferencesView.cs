@@ -31,7 +31,7 @@ public partial class PreferencesView
     [Connect] private SwitchRow _cacheList;
     [Connect] private SwitchRow _cacheArtwork;
     [Connect] private SwitchRow _showListSeparator;
-    [Connect] private SwitchRow _showSeek;
+    [Connect] private ToggleGroup _seekBar;
     [Connect] private SwitchRow _showVolume;
     [Connect] private SwitchRow _showPlayingAlbum;
     [Connect] private SwitchRow _showLyrics;
@@ -60,7 +60,7 @@ public partial class PreferencesView
             configuration.CacheAlbumArt = _cacheArtwork.GetActive();
             configuration.ShowListSeparator = _showListSeparator.GetActive();
             configuration.ShowLyrics = _showLyrics.GetActive();
-            configuration.ShowSeek = _showSeek.GetActive();
+            configuration.ShowSeekBar = _seekBar.GetActiveName() == "none" ? 0 : _seekBar.GetActiveName() == "icon" ? 1 : 2;
             configuration.ShowVolume = _showVolume.GetActive();
             configuration.ShowCurrentAlbum = _showPlayingAlbum.GetActive();
             configuration.ShowLyricHighlight = _showLyricPosition.GetActive();
@@ -140,7 +140,7 @@ public partial class PreferencesView
         _allowRemoteControl.SetActive(configuration.AllowRemoteControl);
         _showFavorite.SetActive(configuration.ShowFavoriteOnTrack);
         _showLyrics.SetActive(configuration.ShowLyrics);
-        _showSeek.SetActive(configuration.ShowSeek);
+        _seekBar.SetActiveName(configuration.ShowSeekBar == 0 ? "none" : configuration.ShowSeekBar == 1 ? "icon" : "always");
         _showVolume.SetActive(configuration.ShowVolume);
         _showPlayingAlbum.SetActive(configuration.ShowCurrentAlbum);
         _showMixOfFavorites.SetActive(configuration.ShowMixOfFavorites);
@@ -151,6 +151,8 @@ public partial class PreferencesView
         {
             SetAccountSensitive(false);
         }
+        
+        
         
         _ = CheckForRescan();
     }
