@@ -70,7 +70,7 @@
                                                                             <class name="dimmed"/>
                                                                         </style>
                                                                         <property name="icon-name">info-outline-symbolic</property>
-                                                                        <property name="tooltip-text">No time data for lyrics found</property>
+                                                                        <property name="tooltip-text" translatable="yes">No time data for lyrics found</property>
                                                                         <property name="pixel-size">10</property>
                                                                     </object>
                                                                 </child>

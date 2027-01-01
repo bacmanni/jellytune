@@ -33,7 +33,7 @@
                                 <child>
                                     <object class="GtkProgressBar" id="_downloadProgress">
                                         <property name="show-text">true</property>
-                                        <property name="text">Downloading...</property>
+                                        <property name="text" translatable="yes">Downloading...</property>
                                     </object>
                                 </child>
                             </object>

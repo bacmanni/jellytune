@@ -48,7 +48,7 @@
                                 <child>
                                     <object class="GtkButton" id="_muteButton">
                                         <property name="icon-name">audio-volume-muted-symbolic</property>
-                                        <property name="tooltip-text">Mute audio</property>
+                                        <property name="tooltip-text" translatable="yes">Mute audio</property>
                                         <property name="has-frame">false</property>
                                     </object>
                                 </child>
@@ -68,7 +68,7 @@
                                 <child>
                                     <object class="GtkButton" id="_volumeButton">
                                         <property name="icon-name">audio-volume-high-symbolic</property>
-                                        <property name="tooltip-text">Maximum volume</property>
+                                        <property name="tooltip-text" translatable="yes">Maximum volume</property>
                                         <property name="has-frame">false</property>
                                     </object>
                                 </child>

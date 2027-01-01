@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <interface>
     <template class="JellyTuneAccountView">
-        <property name="title">Server and account</property>
+        <property name="title" translatable="yes">Server and account</property>
         <child>
             <object class="AdwEntryRow" id="_server">
                 <property name="title" translatable="yes">Server</property>
@@ -61,7 +61,7 @@
                                 <property name="transition-duration">250</property>
                                 <child>
                                     <object class="GtkLabel" id="_updateLabel">
-                                        <property name="label">Update connection</property>
+                                        <property name="label" translatable="yes">Update connection</property>
                                     </object>
                                 </child>
                                 <child>

@@ -200,19 +200,19 @@
                                   </property>
                                   <child type="end">
                                     <object class="GtkButton" id="_queueListShuffleButton">
-                                      <property name="tooltip-text">Shuffle tracks</property>
+                                      <property name="tooltip-text" translatable="yes">Shuffle tracks</property>
                                       <property name="icon-name">media-playlist-shuffle-symbolic</property>
                                     </object>
                                   </child>
                                   <child type="end">
                                     <object class="GtkButton" id="_queueListArtistAlbumsButton">
-                                      <property name="tooltip-text">Playing artist albums</property>
+                                      <property name="tooltip-text" translatable="yes">Playing artist albums</property>
                                       <property name="icon-name">view-list-symbolic</property>
                                     </object>
                                   </child>
                                   <child type="end">
                                     <object class="GtkButton" id="_queueListAlbumButton">
-                                      <property name="tooltip-text">Playing album</property>
+                                      <property name="tooltip-text" translatable="yes">Playing album</property>
                                       <property name="icon-name">multimedia-player-symbolic</property>
                                     </object>
                                   </child>
@@ -243,7 +243,7 @@
                                 <object class="AdwHeaderBar">
                                   <child type="end">
                                     <object class="GtkButton" id="_artistAlbumsButton">
-                                      <property name="tooltip-text">Artist albums</property>
+                                      <property name="tooltip-text" translatable="yes">Artist albums</property>
                                       <property name="icon-name">view-list-symbolic</property>
                                       <style>
                                         <class name="flat"/>
@@ -320,7 +320,7 @@
                                 <object class="AdwHeaderBar">
                                   <child type="end">
                                     <object class="GtkButton" id="_favoritesShuffleButton">
-                                      <property name="tooltip-text">Shuffle tracks</property>
+                                      <property name="tooltip-text" translatable="yes">Shuffle tracks</property>
                                       <property name="icon-name">media-playlist-shuffle-symbolic</property>
                                     </object>
                                   </child>

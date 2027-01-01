@@ -110,6 +110,8 @@
       <EmbeddedResource Include="Blueprints\download_row.ui" />
       <None Remove="Blueprints\favorite_tracks.ui" />
       <EmbeddedResource Include="Blueprints\favorite_tracks.ui" />
+      <EmbeddedResource Remove="po\**" />
+      <None Remove="po\**" />
     </ItemGroup>
 
     <ItemGroup>
@@ -118,6 +120,7 @@
 
     <ItemGroup>
       <Compile Remove="Views\ServerEntryView.cs" />
+      <Compile Remove="po\**" />
     </ItemGroup>
     
     <ItemGroup>

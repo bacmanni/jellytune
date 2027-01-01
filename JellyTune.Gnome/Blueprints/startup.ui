@@ -18,8 +18,8 @@
                         <property name="margin-end">24</property>
                         <child>
                             <object class="AdwStatusPage">
-                                <property name="title">Welcome to JellyTune</property>
-                                <property name="description">Start by adding your Jellyfin server and account</property>
+                                <property name="title" translatable="yes">Welcome to JellyTune</property>
+                                <property name="description" translatable="yes">Start by adding your Jellyfin server and account</property>
                                 <property name="icon-name">media-playback-start-symbolic</property>
                             </object>
                         </child>
@@ -36,12 +36,12 @@
                                 <property name="spacing">12px</property>
                                 <child>
                                     <object class="GtkButton" id="_close">
-                                        <property name="label">Close</property>
+                                        <property name="label" translatable="yes">Close</property>
                                     </object>
                                 </child>
                                 <child>
                                     <object class="GtkButton" id="_continue0">
-                                        <property name="label">Continue</property>
+                                        <property name="label" translatable="yes">Continue</property>
                                         <style>
                                             <class name="suggested-action"/>
                                         </style>
@@ -73,7 +73,7 @@
                                 <property name="spacing">12px</property>
                                 <child>
                                     <object class="GtkButton" id="_back">
-                                        <property name="label">Back</property>
+                                        <property name="label" translatable="yes">Back</property>
                                     </object>
                                 </child>
                                 <child>
@@ -88,7 +88,7 @@
                                                 <property name="transition-duration">250</property>
                                                 <child>
                                                     <object class="GtkLabel" id="_continue1Label">
-                                                        <property name="label">Continue</property>
+                                                        <property name="label" translatable="yes">Continue</property>
                                                     </object>
                                                 </child>
                                                 <child>

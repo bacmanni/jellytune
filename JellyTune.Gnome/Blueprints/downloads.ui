@@ -9,7 +9,7 @@
                     <object class="AdwHeaderBar">
                         <property name="title-widget">
                             <object class="GtkLabel">
-                                <property name="label">Downloaded media</property>
+                                <property name="label" translatable="yes">Downloaded media</property>
                                 <style>
                                     <class name="title-4"/>
                                 </style>

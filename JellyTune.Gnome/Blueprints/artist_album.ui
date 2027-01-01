@@ -20,7 +20,7 @@
                                         <property name="halign">3</property>
                                         <child>
                                             <object class="GtkLabel" id="_album">
-                                                <property name="label">Artist albums</property>
+                                                <property name="label" translatable="yes">Artist albums</property>
                                                 <style>
                                                     <class name="title-4"/>
                                                 </style>

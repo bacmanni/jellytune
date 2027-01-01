@@ -120,7 +120,7 @@
                                 <property name="title">Downloaded tracks</property>
                                 <child type="suffix">
                                     <object class="GtkButton" id="_downloadedTracksView">
-                                        <property name="label">View</property>
+                                        <property name="label" translatable="yes">View</property>
                                         <property name="valign">center</property>
                                     </object>
                                 </child>
@@ -129,7 +129,7 @@
                                         <style>
                                             <class name="destructive-action"/>
                                         </style>
-                                        <property name="label">Delete</property>
+                                        <property name="label" translatable="yes">Delete</property>
                                         <property name="valign">center</property>
                                     </object>
                                 </child>
@@ -142,7 +142,7 @@
                     <property name="title" translatable="yes">Utilities</property>
                         <child>
                             <object class="AdwActionRow" id="_requestRescan">
-                                <property name="title">Request rescan on libraries</property>
+                                <property name="title" translatable="yes">Request rescan on libraries</property>
                                 <child type="suffix">
                                     <object class="GtkButton" id="_requestRescanButton">
                                         <property name="sensitive">false</property>
@@ -153,7 +153,7 @@
                                                 <property name="transition-duration">250</property>
                                                 <child>
                                                     <object class="GtkLabel" id="_requestRescanLabel">
-                                                        <property name="label">Request</property>
+                                                        <property name="label" translatable="yes">Request</property>
                                                     </object>
                                                 </child>
                                                 <child>

@@ -14,7 +14,7 @@
                                 <style>
                                     <class name="destructive-action"/>
                                 </style>
-                                <property name="label">Delete</property>
+                                <property name="label" translatable="yes">Delete</property>
                                 <property name="valign">center</property>
                             </object>
                         </child>
